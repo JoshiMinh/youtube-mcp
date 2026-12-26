@@ -14,21 +14,21 @@ import { randomUUID } from "node:crypto";
 import { AppError } from "./errors";
 export function firestore() {
   const existing = getApps().find((app) => app.name === "youtube-mcp");
-  const app =
-    existing ||
-    initializeApp(
-      {
-        projectId: process.env.FIREBASE_PROJECT_ID,
-        ...(!process.env.FIRESTORE_EMULATOR_HOST
-          ? {
-              credential: process.env.FIREBASE_SERVICE_ACCOUNT_JSON
-                ? cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON))
-                : applicationDefault(),
-            }
-          : {}),
-      },
-      "youtube-mcp",
-    );
+  // Settings can only be applied once, when the app is first created.
+  if (existing) return getFirestore(existing);
+  const app = initializeApp(
+    {
+      projectId: process.env.FIREBASE_PROJECT_ID,
+      ...(!process.env.FIRESTORE_EMULATOR_HOST
+        ? {
+            credential: process.env.FIREBASE_SERVICE_ACCOUNT_JSON
+              ? cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON))
+              : applicationDefault(),
+          }
+        : {}),
+    },
+    "youtube-mcp",
+  );
   const db = getFirestore(app);
   db.settings({ ignoreUndefinedProperties: true });
   return db;

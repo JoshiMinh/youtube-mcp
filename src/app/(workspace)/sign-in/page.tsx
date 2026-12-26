@@ -7,7 +7,6 @@ export default function SignIn() {
   return (
     <>
       <PageHeading
-        eyebrow="WELCOME TO THE PILOT"
         title="Your account. Your connection."
         description="Sign in with your invited Google account to get started."
       />

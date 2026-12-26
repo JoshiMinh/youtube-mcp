@@ -1,187 +1,176 @@
 import Link from "next/link";
 import { Brand } from "@/components/Shell";
-import { ThemeToggle } from "@/components/ThemeToggle";
-import { Icon } from "@/components/Icon";
+import { Icon, type IconName } from "@/components/Icon";
+import { Logo, type LogoName } from "@/components/Logo";
+import { SetupCopy } from "@/components/SetupCopy";
+import { DemoPlayer } from "@/components/DemoPlayer";
+import { appUrl } from "@/server/config";
+
+// The copyable URL must reflect the running deployment, not the build.
+export const dynamic = "force-dynamic";
+
+const clients: [LogoName, string][] = [
+  ["claude", "Claude"],
+  ["openai", "ChatGPT"],
+  ["cursor", "Cursor"],
+  ["copilot", "GitHub Copilot"],
+  ["mcp", "Any MCP client"],
+];
+
+const abilities: [IconName, string, string, string][] = [
+  [
+    "search",
+    "Search and discover",
+    "Videos, channels and playlists, with their details.",
+    "Read only",
+  ],
+  [
+    "list",
+    "Playlist cleanup",
+    "Sort, merge and remove duplicates, with a preview first.",
+    "Preview first",
+  ],
+  [
+    "like",
+    "Likes and subscriptions",
+    "Rate videos and follow or unfollow channels.",
+    "On request",
+  ],
+  [
+    "comment",
+    "Comments",
+    "Read threads and write replies on your behalf.",
+    "You approve",
+  ],
+  [
+    "chart",
+    "Channel analytics",
+    "Views, watch time and subscribers for your own channel.",
+    "Your channel",
+  ],
+  [
+    "shield",
+    "Approvals",
+    "Deletions and bulk changes wait for you in the dashboard.",
+    "You decide",
+  ],
+];
+
 export default function Home() {
   return (
     <div className="landing">
-      <header className="landing-header">
+      <header className="masthead">
         <Brand />
-        <nav aria-label="Website navigation">
+        <nav aria-label="Website navigation" className="masthead-nav">
           <Link href="/tools">Tools</Link>
           <Link href="/docs">Docs</Link>
           <a href="https://github.com/JoshiMinh/youtube-mcp">
-            GitHub <Icon name="external" size={13} />
+            <Logo name="github" size={18} />
+            <span>GitHub</span>
           </a>
         </nav>
-        <div className="topbar-actions">
-          <ThemeToggle />
-          <Link href="/dashboard" className="button secondary small">
-            Open dashboard
-            <Icon name="arrow" size={16} />
-          </Link>
-        </div>
+        <Link href="/dashboard" className="button secondary small">
+          Open dashboard
+        </Link>
       </header>
       <main id="main">
         <section className="hero">
-          <div className="hero-copy">
-            <span className="pill">
-              <span className="status-dot" />
-              OPEN SOURCE · BUILT FOR MCP
-            </span>
-            <h1>
-              Your YouTube.
-              <br />A little more
-              <br />
-              <span>connected.</span>
-            </h1>
-            <p>
-              Let your assistant find the good stuff, bring order to your
-              playlists, and work with your YouTube. You stay in control.
-            </p>
-            <div className="hero-actions">
-              <Link href="/connect" className="button primary">
-                Connect your assistant
-                <Icon name="arrow" size={18} />
-              </Link>
-              <Link href="/tools" className="text-link">
-                Explore the tools
-              </Link>
-            </div>
-            <div className="hero-footnote">
-              <Icon name="shield" size={15} />
-              Google OAuth. Your account. Your permissions.
-            </div>
-          </div>
-          <div
-            className="hero-visual"
-            aria-label="Illustration of an assistant proposing playlist organization"
-          >
-            <div className="visual-top">
-              <span className="mini-brand">
-                <Icon name="play" size={14} />
-                YOUR LIBRARY, WITH LESS FRICTION
-              </span>
-              <span className="preview-label">Example workflow</span>
-            </div>
-            <div className="visual-playlists">
-              <div className="playlist-cover cover-red">
-                <Icon name="list" size={44} />
-                <span>
-                  THINGS TO
-                  <br />
-                  COME BACK TO.
-                </span>
-                <small>YOUR NEXT GREAT WATCH</small>
-              </div>
-              <div className="playlist-preview">
-                <span className="eyebrow">A LITTLE LESS SCROLLING</span>
-                <h3>
-                  Make room for
-                  <br />
-                  what matters.
-                </h3>
-                <div className="sample-row">
-                  <span className="sample-thumb thumb-one" />
-                  <span>
-                    Ideas worth keeping<small>Research & inspiration</small>
-                  </span>
-                  <Icon name="list" size={16} />
-                </div>
-                <div className="sample-row">
-                  <span className="sample-thumb thumb-two" />
-                  <span>
-                    A fresh perspective<small>Learning & discovery</small>
-                  </span>
-                  <Icon name="list" size={16} />
-                </div>
-              </div>
-            </div>
-            <div className="prompt-example">
-              <span className="assistant-spark">✳</span>
-              <p>“Merge my learning playlists and remove duplicates.”</p>
-            </div>
-            <div className="approval-example">
-              <span className="approval-icon">
-                <Icon name="shield" size={20} />
-              </span>
-              <div>
-                <strong>A plan before the changes.</strong>
-                <small>Review the preview. Approve when you’re ready.</small>
-              </div>
-              <span className="tag">YOU DECIDE</span>
-            </div>
-          </div>
+          <h1>
+            <span>Your YouTube.</span> <span>Now your agent can use it.</span>
+          </h1>
+          <p>
+            Search videos, clean up playlists and run your channel by asking.
+            Risky changes wait for your approval.
+          </p>
+          <SetupCopy origin={appUrl()} />
+          <ul className="clients" aria-label="Works with">
+            {clients.map(([logo, name]) => (
+              <li key={name}>
+                <Logo name={logo} size={18} />
+                {name}
+              </li>
+            ))}
+          </ul>
         </section>
-        <section className="compatibility">
-          <span>ONE CONNECTION. YOUR CHOICE OF ASSISTANT.</span>
-          <div>
-            <b>ChatGPT</b>
-            <span className="separator" />
-            <b>Claude</b>
-            <span className="separator" />
-            <b className="muted">Any compatible MCP client</b>
+
+        <section className="band" aria-labelledby="demo-heading">
+          <div className="band-heading">
+            <h2 id="demo-heading">Watch it work</h2>
           </div>
+          <DemoPlayer />
         </section>
-        <section className="feature-section">
-          <div className="section-heading">
-            <p className="eyebrow">FROM FINDING TO DOING</p>
-            <h2>
-              A better way to work
-              <br />
-              with your YouTube.
-            </h2>
+
+        <section className="band" aria-labelledby="abilities-heading">
+          <div className="band-heading">
+            <h2 id="abilities-heading">What your agent can do</h2>
             <Link href="/tools" className="text-link">
-              See the full tool directory
-              <Icon name="arrow" size={17} />
+              See every tool
             </Link>
           </div>
-          <div className="feature-grid">
-            {[
-              [
-                "search",
-                "Find your next rabbit hole.",
-                "Search videos, channels, and playlists. Get the details without the detour.",
-              ],
-              [
-                "list",
-                "Give your playlists a reset.",
-                "Sort, merge, and deduplicate with a clear preview and saved progress.",
-              ],
-              [
-                "shield",
-                "Stay in the driver’s seat.",
-                "Choose permissions. Review sensitive changes. Disconnect whenever you want.",
-              ],
-            ].map(([icon, title, body]) => (
-              <article key={title}>
-                <span className="feature-icon">
-                  <Icon name={icon} size={24} />
+          <div className="shelf">
+            {abilities.map(([icon, title, body, badge], i) => (
+              <Link href="/tools" className="card" key={title}>
+                <span className={`thumb thumb-${(i % 6) + 1}`}>
+                  <Icon name={icon} size={44} />
+                  <span className="duration">{badge}</span>
                 </span>
                 <h3>{title}</h3>
                 <p>{body}</p>
-              </article>
+              </Link>
             ))}
           </div>
         </section>
-        <section className="self-host-band">
-          <div>
-            <span className="eyebrow">YOUR TOOLS. YOUR INFRASTRUCTURE.</span>
-            <h2>Open by design.</h2>
-            <p>
-              Use the invited hosted pilot, or deploy your own instance with
-              your Google credentials. No built-in LLM. No subscription.
-            </p>
+
+        <section className="band" aria-labelledby="start-heading">
+          <div className="band-heading">
+            <h2 id="start-heading">Set it up in three steps</h2>
           </div>
-          <Link href="/docs#self-host" className="button secondary">
-            Self-host YouTube MCP
-            <Icon name="external" size={17} />
-          </Link>
+          <ol className="steps">
+            <li>
+              <h3>Paste into your agent</h3>
+              <p>
+                Copy the line at the top. Your agent reads the{" "}
+                <a href="/setup.md">setup guide</a> and adds the connector.
+              </p>
+            </li>
+            <li>
+              <h3>Sign in with Google</h3>
+              <p>
+                Approve the connection in your browser and pick what it may do.
+                Your agent never sees your Google tokens.
+              </p>
+            </li>
+            <li>
+              <h3>Ask for something</h3>
+              <p>
+                Try “Show me my playlists”. Hosted access is invite only for
+                now.
+              </p>
+            </li>
+          </ol>
+        </section>
+
+        <section className="band">
+          <div className="self-host">
+            <Logo name="github" size={40} />
+            <div>
+              <h2>Run your own copy</h2>
+              <p>
+                Open source. Deploy it with your own Google project. No built-in
+                model and no subscription.
+              </p>
+            </div>
+            <Link href="/docs#self-host" className="button secondary">
+              Self-hosting guide
+            </Link>
+          </div>
         </section>
       </main>
       <footer className="landing-footer">
-        <Brand />
-        <span>Independent project. Not affiliated with YouTube or Google.</span>
+        <span>
+          Independent project. Not affiliated with or endorsed by YouTube,
+          Google, Anthropic or OpenAI. Logos belong to their owners.
+        </span>
         <div>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>

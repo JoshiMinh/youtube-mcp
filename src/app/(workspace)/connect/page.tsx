@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PageHeading } from "@/components/Shell";
 import { CopyButton } from "@/components/CopyButton";
 import { Icon } from "@/components/Icon";
+import { Logo, type LogoName } from "@/components/Logo";
 import { appUrl } from "@/server/config";
 export const dynamic = "force-dynamic";
 export default function Connect() {
@@ -9,12 +10,11 @@ export default function Connect() {
   return (
     <>
       <PageHeading
-        eyebrow="ONE ENDPOINT. YOUR ASSISTANT."
         title="Make the connection."
         description="Bring your YouTube into the conversation. No directory listing required."
       />
       <section className="endpoint-panel">
-        <span className="eyebrow">YOUR UNIVERSAL MCP ENDPOINT</span>
+        <h2>Your MCP endpoint</h2>
         <div className="endpoint-row">
           <code>{endpoint}</code>
           <CopyButton text={endpoint} />
@@ -35,7 +35,7 @@ export default function Connect() {
         {[
           [
             "ChatGPT",
-            "01",
+            "openai",
             "Open ChatGPT on the web and find the custom MCP server option in Plugins or workspace settings.",
             "Paste the server URL above, choose OAuth, and create your custom connection.",
             "Install the connection, sign in with your invited account, and approve the connector permissions.",
@@ -43,17 +43,17 @@ export default function Connect() {
           ],
           [
             "Claude",
-            "02",
+            "claude",
             "Open Settings → Connectors and choose to add a custom connector.",
             "Enter a name and paste the server URL above. Use individual OAuth authentication.",
             "Connect, sign in, and grant only the tool permissions you want your assistant to use.",
             "https://claude.com/docs/connectors/building/authentication",
           ],
-        ].map(([title, n, a, b, c, url]) => (
+        ].map(([title, logo, a, b, c, url]) => (
           <section className="panel connector-card" key={title}>
             <div className="connector-title">
+              <Logo name={logo as LogoName} size={24} />
               <h2>{title}</h2>
-              <span className="muted">{n}</span>
             </div>
             <ol>
               <li>{a}</li>
@@ -72,6 +72,38 @@ export default function Connect() {
           </section>
         ))}
       </div>
+      <section className="panel padded">
+        <h2>Coding agents</h2>
+        {(
+          [
+            [
+              "claude",
+              "Claude Code",
+              `claude mcp add --transport http youtube ${endpoint}`,
+            ],
+            ["openai", "Codex CLI", `codex mcp add youtube --url ${endpoint}`],
+            [
+              "cursor",
+              "Cursor (~/.cursor/mcp.json)",
+              `{"mcpServers":{"youtube":{"url":"${endpoint}"}}}`,
+            ],
+            [
+              "copilot",
+              "VS Code (.vscode/mcp.json)",
+              `{"servers":{"youtube":{"type":"http","url":"${endpoint}"}}}`,
+            ],
+          ] as const
+        ).map(([logo, name, command]) => (
+          <div className="command" key={name}>
+            <Logo name={logo} size={22} />
+            <div>
+              <strong>{name}</strong>
+              <code>{command}</code>
+            </div>
+            <CopyButton text={command} />
+          </div>
+        ))}
+      </section>
       <section className="panel padded">
         <h2>Start with something simple.</h2>
         <p className="muted">Once connected, try this read-only request:</p>

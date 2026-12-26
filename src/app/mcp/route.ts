@@ -4,6 +4,7 @@ import { tools, executeTool } from "@/server/tools";
 import { mcpIdentity } from "@/server/auth";
 import { appUrl, configured } from "@/server/config";
 import { AppError, publicError } from "@/server/errors";
+import { setupRequired } from "@/server/http";
 import { requestLimit, limitedBody } from "@/server/request-limits";
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -11,14 +12,7 @@ export async function POST(request: Request) {
   const origin = request.headers.get("origin");
   if (origin && origin !== appUrl())
     return Response.json({ error: "invalid_origin" }, { status: 403 });
-  if (!configured())
-    return Response.json(
-      {
-        error: "setup_required",
-        message: "Configure Google OAuth and the database before connecting.",
-      },
-      { status: 503 },
-    );
+  if (!configured()) return setupRequired();
   if (Number(request.headers.get("content-length") || 0) > 262144)
     return Response.json({ error: "request_too_large" }, { status: 413 });
   try {

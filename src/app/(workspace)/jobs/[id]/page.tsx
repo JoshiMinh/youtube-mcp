@@ -1,28 +1,17 @@
 import Link from "next/link";
 import { PageHeading } from "@/components/Shell";
-import { dashboard } from "@/server/dashboard";
+import { ownedPage } from "@/server/dashboard";
 import { job } from "@/server/jobs";
-import { notFound } from "next/navigation";
-import { z } from "zod";
 export const dynamic = "force-dynamic";
 export default async function Job({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const data = await dashboard(),
-    id = (await params).id;
-  if (!data || !z.uuid().safeParse(id).success) notFound();
-  let j;
-  try {
-    j = await job(data.identity.userId, id);
-  } catch {
-    notFound();
-  }
+  const { id, record: j } = await ownedPage(params, job);
   return (
     <>
       <PageHeading
-        eyebrow="PROGRESS, SAVED"
         title="One step at a time."
         description="A paused job keeps its completed changes. You decide when to resume."
       />

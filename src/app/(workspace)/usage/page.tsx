@@ -1,21 +1,20 @@
 import { PageHeading } from "@/components/Shell";
 import { SetupNotice } from "@/components/SetupNotice";
-import { dashboard } from "@/server/dashboard";
+import { signedIn } from "@/server/dashboard";
 import { usage } from "@/server/quota";
 import { limit } from "@/server/config";
 import { Icon } from "@/components/Icon";
 export const dynamic = "force-dynamic";
 export default async function Usage() {
-  const data = await dashboard(),
-    values = data ? await usage(data.identity.userId) : [];
+  const identity = await signedIn(),
+    values = identity ? await usage(identity.userId) : [];
   return (
     <>
       <PageHeading
-        eyebrow="NO SURPRISES"
         title="A little visibility goes a long way."
         description="Track your service allowance and know when it’s time to pause."
       />
-      {!data && <SetupNotice />}
+      {!identity && <SetupNotice />}
       <div className="two-columns">
         {[
           [
@@ -50,7 +49,7 @@ export default async function Usage() {
                 aria-label={String(title)}
               />
               <p className="muted">{description}</p>
-              <span className="tag">RESETS AT MIDNIGHT PACIFIC TIME</span>
+              <span className="tag">Resets at midnight Pacific time</span>
             </section>
           );
         })}

@@ -2,10 +2,10 @@
 
 ## Automated
 
-- `npm run typecheck` validates server, tools, routes, and UI.
-- `npm test` checks authenticated token storage, metadata URL boundaries, Pacific quota resets, tool scope enforcement, owner isolation, Firestore client rule denials, quota rollback, and transactional quota reservation, single-use approvals, OAuth/PKCE token exchange and replay/revocation, actual MCP initialization, and job checkpoint behavior. Requires Java 25 for the official Firestore emulator.
-- `npm run build` validates the production Next.js bundle.
-- `npm run test:e2e` verifies public navigation, tool filtering, setup states, endpoint copy, themes, mobile layout, and secret-free setup responses.
+- `pnpm typecheck` validates server, tools, routes, and UI.
+- `pnpm test` checks authenticated token storage, metadata URL boundaries, Pacific quota resets, tool scope enforcement, owner isolation, Firestore client rule denials, quota rollback, and transactional quota reservation, single-use approvals, OAuth/PKCE token exchange and replay/revocation, actual MCP initialization, and job checkpoint behavior. Requires Java 25 for the official Firestore emulator.
+- `pnpm build` validates the production Next.js bundle.
+- `pnpm test:e2e` verifies public navigation, tool filtering, setup states, endpoint copy, the dark theme, mobile layout, and secret-free setup responses.
 
 ## Live checks (required before calling the hosted pilot ready)
 

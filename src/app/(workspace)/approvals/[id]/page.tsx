@@ -1,28 +1,17 @@
 import Link from "next/link";
 import { PageHeading } from "@/components/Shell";
-import { dashboard } from "@/server/dashboard";
+import { ownedPage } from "@/server/dashboard";
 import { operation } from "@/server/operations";
-import { notFound } from "next/navigation";
-import { z } from "zod";
 export const dynamic = "force-dynamic";
 export default async function Approval({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const data = await dashboard(),
-    id = (await params).id;
-  if (!data || !z.uuid().safeParse(id).success) notFound();
-  let op;
-  try {
-    op = await operation(data.identity.userId, id);
-  } catch {
-    notFound();
-  }
+  const { id, record: op } = await ownedPage(params, operation);
   return (
     <>
       <PageHeading
-        eyebrow="YOU HAVE THE FINAL SAY"
         title="Review the changes."
         description="Check the account, exact parameters, and proposed changes before approving."
       />

@@ -8,11 +8,12 @@
     "build": "next build --webpack",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "npx -y firebase-tools@latest emulators:exec --only firestore --project demo-youtube-mcp \"vitest run\"",
+    "test": "firebase emulators:exec --only firestore --project demo-youtube-mcp \"vitest run\"",
     "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm test && npm run build",
-    "firebase:deploy": "npx -y firebase-tools@latest deploy --only firestore"
+    "check": "pnpm typecheck && pnpm test && pnpm build",
+    "firebase:deploy": "firebase deploy --only firestore"
   },
+  "packageManager": "pnpm@12.29.0",
   "keywords": [],
   "type": "module",
   "dependencies": {
@@ -23,12 +24,15 @@
     "better-auth-firestore": "^1.3.6",
     "firebase-admin": "^14.7.0",
     "google-auth-library": "^11.4.1",
+    "lucide-react": "^1.96.0",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "simple-icons": "^16.41.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@better-auth/utils": "0.5.3",
     "@firebase/rules-unit-testing": "^6.0.0",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",

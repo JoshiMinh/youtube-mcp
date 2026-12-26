@@ -19,9 +19,9 @@ No scraping, media downloads, built-in LLM, Watch History, Watch Later, or YouTu
 
 ## Run your own instance
 
-Requires Node.js 24, npm, a dedicated Cloud Firestore Standard database on Spark, a Google Cloud project, and a Vercel account if deploying there. Use a dedicated database.
+Requires Node.js 24, pnpm, a dedicated Cloud Firestore Standard database on Spark, a Google Cloud project, and a Vercel account if deploying there. Use a dedicated database.
 
-1. Clone this repository and run `npm ci`.
+1. Clone this repository and run `pnpm install --frozen-lockfile`.
 2. Copy `.env.example` to `.env.local`. Fill server variables. Never commit this file.
 3. Enable YouTube Data API v3 and, if needed, YouTube Analytics API in one Google project.
 4. Configure the Google consent screen and Web application OAuth client. Add exact callbacks:
@@ -30,7 +30,7 @@ Requires Node.js 24, npm, a dedicated Cloud Firestore Standard database on Spark
 5. Set `APP_URL` to the exact origin, `DEPLOYMENT_MODE=self-hosted`, `PILOT_EMAILS` to a comma-separated allowlist, and `OPERATOR_EMAIL` to your privacy contact. In Google Testing, also add your test users there.
 6. Generate separate random secrets. Set `BETTER_AUTH_SECRET` and `CRON_SECRET` to at least 32 random bytes encoded as base64url; `TOKEN_ENCRYPTION_KEY` must be exactly 32 random bytes encoded as base64. Use your secret manager or local tooling and keep values out of chat and logs.
 7. Create the default Firestore Standard database in your Firebase project, deploy `firestore.rules` and `firestore.indexes.json`, and configure a dedicated runtime service account with `roles/datastore.user`. Set `FIREBASE_PROJECT_ID` and the server-only `FIREBASE_SERVICE_ACCOUNT_JSON`. See self-hosting for exact steps.
-8. Run `npm run build` and `npm start`, or deploy on Vercel. Register the final origin before testing OAuth.
+8. Run `pnpm build` and `pnpm start`, or deploy on Vercel. Register the final origin before testing OAuth.
 
 For a Vercel project, link it and provision/pull environment variables **before** the development server. Store production secrets in Vercel. A deploy button cannot create your consent screen, accept provider terms, or authorize a Google account.
 
@@ -57,10 +57,10 @@ The daily `/api/maintenance` task requires `Authorization: Bearer CRON_SECRET`. 
 ## Development checks
 
 ```sh
-npm run typecheck
-npm test
-npm run build
-npm run test:e2e
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm test:e2e
 ```
 
 Database and access-rule tests run against the official Firestore emulator (Java 25 required). Browser tests use an unconfigured local instance and do not perform Google writes. Live client tests must use controlled test playlists and separate invited test accounts.

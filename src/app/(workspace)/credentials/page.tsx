@@ -2,19 +2,19 @@ import Link from "next/link";
 import { PageHeading, EmptyState } from "@/components/Shell";
 import { SetupNotice } from "@/components/SetupNotice";
 import { Icon } from "@/components/Icon";
-import { dashboard } from "@/server/dashboard";
+import { connections, signedIn } from "@/server/dashboard";
 export const dynamic = "force-dynamic";
 export default async function Credentials() {
-  const data = await dashboard(),
+  const identity = await signedIn(),
+    accounts = identity ? await connections(identity.userId) : [],
     selfHosted = process.env.DEPLOYMENT_MODE === "self-hosted";
   return (
     <>
       <PageHeading
-        eyebrow="ACCESS ON YOUR TERMS"
         title="Accounts & credentials"
         description="Choose what your assistant can access. Keep Google credentials on the server."
       />
-      {!data && <SetupNotice />}
+      {!identity && <SetupNotice />}
       <section className="mode-panel">
         <span className="feature-icon">
           <Icon name="key" />
@@ -39,20 +39,20 @@ export default async function Credentials() {
         <div className="panel-heading">
           <h2>Google connections</h2>
           <form method="post" action="/api/google/connect">
-            <button className="button secondary small" disabled={!data}>
+            <button className="button secondary small" disabled={!identity}>
               <Icon name="plus" size={16} />
               Add account
             </button>
           </form>
         </div>
-        {!data?.connections.length ? (
+        {!accounts.length ? (
           <EmptyState title="No accounts connected.">
             <p>
               Start with read-only access. Google will show you exactly what
               you’re granting.
             </p>
             <form method="post" action="/api/google/connect">
-              <button className="button primary" disabled={!data}>
+              <button className="button primary" disabled={!identity}>
                 Connect with Google
                 <Icon name="arrow" size={16} />
               </button>
@@ -60,7 +60,7 @@ export default async function Credentials() {
           </EmptyState>
         ) : (
           <div className="account-list">
-            {data.connections.map((c) => (
+            {accounts.map((c) => (
               <article className="credential-account" key={c.id}>
                 <div>
                   <strong>{c.title}</strong>
@@ -112,7 +112,7 @@ export default async function Credentials() {
             {["write", "analytics"].map((mode) => (
               <form method="post" action="/api/google/connect" key={mode}>
                 <input type="hidden" name="mode" value={mode} />
-                <button className="button secondary" disabled={!data}>
+                <button className="button secondary" disabled={!identity}>
                   Enable {mode}
                 </button>
               </form>
@@ -141,7 +141,7 @@ export default async function Credentials() {
         </p>
         <form method="post" action="/api/connections">
           <input type="hidden" name="action" value="revoke_connectors" />
-          <button className="button secondary" disabled={!data}>
+          <button className="button secondary" disabled={!identity}>
             Revoke all assistant connections
           </button>
         </form>
@@ -162,10 +162,10 @@ export default async function Credentials() {
               required
               pattern="DELETE"
               aria-label="Type DELETE to confirm account deletion"
-              disabled={!data}
+              disabled={!identity}
             />
           </label>
-          <button className="button danger" disabled={!data}>
+          <button className="button danger" disabled={!identity}>
             Permanently delete my account
           </button>
         </form>

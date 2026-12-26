@@ -1,26 +1,15 @@
-import { sessionIdentity } from "@/server/auth";
-import { sameOrigin } from "@/server/security";
+import { z } from "zod";
 import { approve } from "@/server/operations";
 import { start } from "@/server/jobs";
-import { appUrl } from "@/server/config";
-import { publicError } from "@/server/errors";
-import { z } from "zod";
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  try {
-    sameOrigin(request);
-    const i = await sessionIdentity(request.headers),
-      id = z.uuid().parse((await params).id),
-      form = await request.formData();
+import { dashboardPost, redirect } from "@/server/http";
+
+export const POST = dashboardPost<{ id: string }>(
+  async ({ userId }, form, params) => {
+    const id = z.uuid().parse(params.id);
     if (form.get("action") === "approve") {
-      await approve(i.userId, id);
-      return Response.redirect(`${appUrl()}/approvals/${id}`, 303);
+      await approve(userId, id);
+      return redirect(`/approvals/${id}`);
     }
-    const job = await start(i.userId, id);
-    return Response.redirect(`${appUrl()}/jobs/${job.id}`, 303);
-  } catch (e) {
-    return Response.json(publicError(e), { status: 400 });
-  }
-}
+    return redirect(`/jobs/${(await start(userId, id)).id}`);
+  },
+);

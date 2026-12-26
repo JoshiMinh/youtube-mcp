@@ -1,6 +1,10 @@
-import { list, remove, removeWhere, ref } from "@/server/store";
+import { list, removeWhere, ref } from "@/server/store";
 import { safeEqual } from "@/server/security";
-import { flushRevocations, disconnect } from "@/server/accounts";
+import {
+  flushRevocations,
+  disconnect,
+  deleteOperation,
+} from "@/server/accounts";
 import { accessToken } from "@/server/youtube";
 import { AppError } from "@/server/errors";
 export const maxDuration = 60;
@@ -19,11 +23,8 @@ export async function GET(request: Request) {
       "app_operations",
       [["created_at", "<", new Date(Date.now() - 6 * 86400000)]],
       400,
-    )) {
-      await removeWhere("app_job_steps", [["job_id", "==", op.id]]);
-      await remove("app_jobs", op.id);
-      await remove("app_operations", op.id);
-    }
+    ))
+      await deleteOperation(op.id);
     await removeWhere("app_direct_requests", [
       ["created_at", "<", new Date(Date.now() - 7 * 86400000)],
     ]);

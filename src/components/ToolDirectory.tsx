@@ -60,9 +60,9 @@ export function ToolDirectory({
             <div>
               <div className="tool-title">
                 <h2>{t.title}</h2>
-                <span className="tag">{t.write ? "WRITE" : "READ ONLY"}</span>
+                <span className="tag">{t.write ? "Write" : "Read only"}</span>
                 {t.destructive && (
-                  <span className="tag warning">SENSITIVE</span>
+                  <span className="tag warning">Sensitive</span>
                 )}
               </div>
               <code>{t.name}</code>

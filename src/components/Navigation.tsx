@@ -1,14 +1,14 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Icon } from "./Icon";
-const links = [
+import { Icon, type IconName } from "./Icon";
+const links: [string, IconName, string][] = [
   ["/dashboard", "grid", "Overview"],
-  ["/connect", "link", "Connect an assistant"],
-  ["/credentials", "key", "API credentials"],
+  ["/connect", "link", "Connect"],
+  ["/credentials", "key", "Credentials"],
   ["/usage", "chart", "Usage"],
-  ["/tools", "tools", "Tool directory"],
-  ["/docs", "book", "Documentation"],
+  ["/tools", "tools", "Tools"],
+  ["/docs", "book", "Docs"],
 ];
 export function Navigation() {
   const path = usePathname();

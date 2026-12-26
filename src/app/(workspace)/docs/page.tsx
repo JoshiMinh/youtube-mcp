@@ -6,7 +6,6 @@ export default function Docs() {
   return (
     <>
       <PageHeading
-        eyebrow="A CLEAR WAY IN"
         title="A connection you can understand."
         description="Setup, permissions, and the boundaries of the official YouTube APIs."
       />

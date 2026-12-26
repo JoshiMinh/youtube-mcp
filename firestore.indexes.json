@@ -62,28 +62,18 @@
       "indexes": []
     },
     {
-      "collectionGroup": "account",
+      "collectionGroup": "accounts",
       "fieldPath": "accessToken",
       "indexes": []
     },
     {
-      "collectionGroup": "account",
+      "collectionGroup": "accounts",
       "fieldPath": "refreshToken",
       "indexes": []
     },
     {
-      "collectionGroup": "account",
+      "collectionGroup": "accounts",
       "fieldPath": "idToken",
-      "indexes": []
-    },
-    {
-      "collectionGroup": "oauthRefreshToken",
-      "fieldPath": "token",
-      "indexes": []
-    },
-    {
-      "collectionGroup": "oauthAccessToken",
-      "fieldPath": "token",
       "indexes": []
     },
     {

@@ -1,18 +1,37 @@
 import Link from "next/link";
 import { PageHeading, EmptyState } from "@/components/Shell";
-import { Icon } from "@/components/Icon";
+import { Icon, type IconName } from "@/components/Icon";
+import { Logo } from "@/components/Logo";
 import { SetupNotice } from "@/components/SetupNotice";
-import { dashboard } from "@/server/dashboard";
+import { activity, connections, signedIn } from "@/server/dashboard";
 import { usage } from "@/server/quota";
 export const dynamic = "force-dynamic";
-export default async function Dashboard() {
-  const data = await dashboard(),
-    counts = data ? await usage(data.identity.userId) : [];
+const notices: Record<string, string> = {
+  connected: "YouTube account connected.",
+  google_denied: "Google access was not granted, so nothing was connected.",
+  connection_failed:
+    "Google could not connect that account. Check that it has a YouTube channel, then try again.",
+};
+export default async function Dashboard({
+  searchParams,
+}: {
+  searchParams: Promise<{ notice?: string }>;
+}) {
+  const notice = notices[(await searchParams).notice || ""];
+  const identity = await signedIn();
+  const [data, counts] = identity
+    ? await Promise.all([
+        Promise.all([
+          connections(identity.userId),
+          activity(identity.userId),
+        ]).then(([list, rest]) => ({ connections: list, ...rest })),
+        usage(identity.userId),
+      ])
+    : [null, []];
   const used = counts.reduce((n, x) => n + Number(x.used), 0);
   return (
     <>
       <PageHeading
-        eyebrow="YOUR WORKSPACE"
         title="A little more in sync."
         description="Your accounts, assistants, and next steps. All in one place."
         action={
@@ -23,30 +42,37 @@ export default async function Dashboard() {
         }
       />
       {!data && <SetupNotice />}
+      {notice && (
+        <div className="notice subtle" role="status">
+          <p>{notice}</p>
+        </div>
+      )}
       <div className="metrics-grid">
-        {[
+        {(
           [
-            "Connected accounts",
-            String(data?.connections.length || 0),
-            "Google accounts you control",
-            "link",
-          ],
-          [
-            "Pending approvals",
-            String(
-              data?.operations.filter((x) => x.status === "pending").length ||
-                0,
-            ),
-            "Waiting for your review",
-            "shield",
-          ],
-          [
-            "API activity today",
-            String(used),
-            "Estimated usage across quota buckets",
-            "chart",
-          ],
-        ].map(([title, value, description, icon]) => (
+            [
+              "Connected accounts",
+              String(data?.connections.length || 0),
+              "Google accounts you control",
+              "link",
+            ],
+            [
+              "Pending approvals",
+              String(
+                data?.operations.filter((x) => x.status === "pending").length ||
+                  0,
+              ),
+              "Waiting for your review",
+              "shield",
+            ],
+            [
+              "API activity today",
+              String(used),
+              "Estimated usage across quota buckets",
+              "chart",
+            ],
+          ] satisfies [string, string, string, IconName][]
+        ).map(([title, value, description, icon]) => (
           <div className="metric" key={title}>
             <div>
               <span>{title}</span>
@@ -61,7 +87,7 @@ export default async function Dashboard() {
         <section className="panel">
           <div className="panel-heading">
             <h2>YouTube accounts</h2>
-            <span className="tag">GOOGLE OAUTH</span>
+            <span className="tag">Google OAuth</span>
           </div>
           {!data?.connections.length ? (
             <EmptyState title="Your library starts here.">
@@ -84,7 +110,7 @@ export default async function Dashboard() {
               {data.connections.map((c) => (
                 <article key={c.id}>
                   <span className="account-icon">
-                    <Icon name="play" />
+                    <Logo name="youtube" />
                   </span>
                   <div>
                     <strong>{c.title}</strong>
@@ -102,7 +128,6 @@ export default async function Dashboard() {
           )}
         </section>
         <aside className="getting-started">
-          <span className="eyebrow">THREE SMALL STEPS</span>
           <h2>Make the connection.</h2>
           <ol>
             {[

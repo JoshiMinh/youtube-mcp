@@ -1,13 +1,11 @@
 import Link from "next/link";
 import { Navigation } from "./Navigation";
-import { ThemeToggle } from "./ThemeToggle";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
+import { Logo } from "./Logo";
 export function Brand() {
   return (
     <Link href="/" className="brand" aria-label="YouTube MCP home">
-      <span className="brand-mark">
-        <Icon name="play" size={23} />
-      </span>
+      <Logo name="youtube" size={30} />
       <span>
         YouTube <b>MCP</b>
       </span>
@@ -17,46 +15,43 @@ export function Brand() {
 export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="app-shell">
-      <aside className="sidebar">
+      <header className="masthead">
         <Brand />
-        <div className="workspace-label">YOUR WORKSPACE</div>
+        <span className="masthead-actions">
+          <span className="tag">Invited pilot</span>
+          <Link
+            href="/dashboard"
+            className="avatar"
+            aria-label="Account dashboard"
+          >
+            YT
+          </Link>
+        </span>
+      </header>
+      <aside className="sidebar">
         <Navigation />
         <div className="sidebar-bottom">
-          <span className="open-source">
-            <span className="status-dot" />
-            Open source. Yours to run.
-          </span>
+          <span>Open source. Yours to run.</span>
           <a
             href="https://github.com/JoshiMinh/youtube-mcp"
             target="_blank"
             rel="noreferrer"
           >
-            <Icon name="github" size={17} />
+            <Logo name="github" size={18} />
             View on GitHub
             <Icon name="external" size={13} />
           </a>
         </div>
       </aside>
       <div className="main-column">
-        <header className="app-topbar">
-          <span className="topbar-label">Your YouTube, connected.</span>
-          <div className="topbar-actions">
-            <span className="tag">INVITED PILOT</span>
-            <ThemeToggle />
-            <Link
-              href="/dashboard"
-              className="avatar"
-              aria-label="Account dashboard"
-            >
-              YT
-            </Link>
-          </div>
-        </header>
         <main id="main" className="workspace-main">
           {children}
         </main>
         <footer className="app-footer">
-          <span>Built on official YouTube APIs.</span>
+          <span>
+            Built on official YouTube APIs. Not affiliated with YouTube or
+            Google.
+          </span>
           <div>
             <Link href="/privacy">Privacy</Link>
             <Link href="/terms">Terms</Link>
@@ -68,12 +63,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 export function PageHeading({
-  eyebrow,
   title,
   description,
   action,
 }: {
-  eyebrow?: string;
   title: string;
   description: string;
   action?: React.ReactNode;
@@ -81,7 +74,6 @@ export function PageHeading({
   return (
     <div className="page-heading">
       <div>
-        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
         <h1>{title}</h1>
         <p className="muted">{description}</p>
       </div>
@@ -94,7 +86,7 @@ export function EmptyState({
   title,
   children,
 }: {
-  icon?: string;
+  icon?: IconName;
   title: string;
   children: React.ReactNode;
 }) {

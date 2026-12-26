@@ -40,6 +40,12 @@ export async function flushRevocations() {
       /* durable retry; no token logging */
     }
 }
+// An operation shares its id with its job.
+export async function deleteOperation(id: string) {
+  await removeWhere("app_job_steps", [["job_id", "==", id]]);
+  await remove("app_jobs", id);
+  await remove("app_operations", id);
+}
 export async function disconnect(userId: string, id: string) {
   await atomic(async (tx) => {
     const row = await getOwned("app_connections", id, userId, tx);
@@ -54,11 +60,7 @@ export async function disconnect(userId: string, id: string) {
   const operations = (await listOwned("app_operations", userId)).filter(
     (x) => x.connection_id === id,
   );
-  for (const op of operations) {
-    await removeWhere("app_job_steps", [["job_id", "==", op.id]]);
-    await remove("app_jobs", op.id);
-    await remove("app_operations", op.id);
-  }
+  for (const op of operations) await deleteOperation(op.id);
   await removeWhere("app_direct_requests", [["user_id", "==", userId]]);
   await removeWhere("app_connection_keys", [["connection_id", "==", id]]);
   await flushRevocations();
@@ -68,13 +70,8 @@ export async function deleteAccount(userId: string) {
     await disconnect(userId, connection.id);
   const adapter = (await auth().$context).adapter;
   await revokeConnectors(userId);
-  for (const model of [
-    "session",
-    "account",
-    "oauthConsent",
-    "oauthRefreshToken",
-    "oauthAccessToken",
-  ])
+  // revokeConnectors already removed consents and access tokens.
+  for (const model of ["session", "account", "oauthRefreshToken"])
     await adapter.deleteMany({
       model,
       where: [{ field: "userId", value: userId }],

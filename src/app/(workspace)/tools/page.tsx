@@ -5,7 +5,6 @@ export default function Tools() {
   return (
     <>
       <PageHeading
-        eyebrow="A TOOL FOR THE TASK"
         title="What would you like to do?"
         description="Official API capabilities, clear permissions, and no hidden actions."
       />

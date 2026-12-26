@@ -31,7 +31,6 @@ export default async function Consent({
   return (
     <>
       <PageHeading
-        eyebrow="CONNECTOR PERMISSIONS"
         title="Make this connection yours."
         description="Review the request before letting an assistant use your YouTube MCP account."
       />
