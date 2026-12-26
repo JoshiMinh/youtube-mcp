@@ -1,0 +1,24 @@
+CREATE TABLE IF NOT EXISTS invitations(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),email text NOT NULL UNIQUE,expires_at timestamptz NOT NULL DEFAULT now()+interval '90 days',revoked_at timestamptz);
+CREATE TABLE IF NOT EXISTS google_connections(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,channel_id text NOT NULL,title text NOT NULL,access_token text NOT NULL,refresh_token text,expires_at timestamptz NOT NULL,scopes text[] NOT NULL,status text NOT NULL DEFAULT 'active',permissions text[] NOT NULL DEFAULT ARRAY['read'],last_validated_at timestamptz NOT NULL DEFAULT now(),UNIQUE(user_id,channel_id),UNIQUE(id,user_id));
+CREATE TABLE IF NOT EXISTS google_states(state_hash text PRIMARY KEY,user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,verifier text NOT NULL,expires_at timestamptz NOT NULL);
+CREATE TABLE IF NOT EXISTS quota_buckets(subject text NOT NULL,bucket text NOT NULL CHECK(bucket IN ('search','general')),day date NOT NULL,used integer NOT NULL DEFAULT 0 CHECK(used>=0),PRIMARY KEY(subject,bucket,day));
+CREATE TABLE IF NOT EXISTS api_usage_events(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,method text NOT NULL,bucket text NOT NULL,cost integer NOT NULL,created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS usage_user_time ON api_usage_events(user_id,created_at DESC);
+CREATE TABLE IF NOT EXISTS operations(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,connection_id uuid NOT NULL,kind text NOT NULL,parameters jsonb NOT NULL,snapshot jsonb,steps jsonb NOT NULL,digest text NOT NULL,status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','running','completed','cancelled','stale','expired')),approved_at timestamptz,expires_at timestamptz NOT NULL DEFAULT now()+interval '24 hours',created_at timestamptz NOT NULL DEFAULT now(),FOREIGN KEY(connection_id,user_id) REFERENCES google_connections(id,user_id) ON DELETE CASCADE,UNIQUE(id,user_id));
+CREATE TABLE IF NOT EXISTS jobs(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,operation_id uuid NOT NULL UNIQUE,connection_id uuid NOT NULL,status text NOT NULL DEFAULT 'paused' CHECK(status IN ('paused','running','completed','cancelled','needs_review','uncertain')),cursor integer NOT NULL DEFAULT 0,lease_until timestamptz,error text,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now(),FOREIGN KEY(operation_id,user_id) REFERENCES operations(id,user_id) ON DELETE CASCADE,FOREIGN KEY(connection_id,user_id) REFERENCES google_connections(id,user_id) ON DELETE CASCADE);
+CREATE TABLE IF NOT EXISTS job_steps(job_id uuid NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,position integer NOT NULL,status text NOT NULL CHECK(status IN ('dispatching','completed','uncertain')),result jsonb,PRIMARY KEY(job_id,position));
+CREATE TABLE IF NOT EXISTS direct_requests(user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,request_key text NOT NULL,request_digest text NOT NULL,status text NOT NULL,result jsonb,created_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(user_id,request_key));
+CREATE TABLE IF NOT EXISTS audit_events(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id text REFERENCES "user"(id) ON DELETE CASCADE,action text NOT NULL,created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS connection_owner ON google_connections(user_id);
+CREATE INDEX IF NOT EXISTS operation_owner ON operations(user_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS job_owner ON jobs(user_id,created_at DESC);
+-- Run with a distinct non-owner app role to enforce RLS in addition to owner predicates.
+ALTER TABLE google_connections ENABLE ROW LEVEL SECURITY;
+ALTER TABLE operations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE jobs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS own_connections ON google_connections;
+CREATE POLICY own_connections ON google_connections USING(user_id=current_setting('app.user_id',true));
+DROP POLICY IF EXISTS own_operations ON operations;
+CREATE POLICY own_operations ON operations USING(user_id=current_setting('app.user_id',true));
+DROP POLICY IF EXISTS own_jobs ON jobs;
+CREATE POLICY own_jobs ON jobs USING(user_id=current_setting('app.user_id',true));
