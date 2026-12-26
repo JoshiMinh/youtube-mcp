@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PageHeading, EmptyState } from "@/components/Shell";
 import { SetupNotice } from "@/components/SetupNotice";
 import { Icon } from "@/components/Icon";
+import { Logo } from "@/components/Logo";
 import { connections, signedIn } from "@/server/dashboard";
 export const dynamic = "force-dynamic";
 export default async function Credentials() {
@@ -40,7 +41,7 @@ export default async function Credentials() {
           <h2>Google connections</h2>
           <form method="post" action="/api/google/connect">
             <button className="button secondary small" disabled={!identity}>
-              <Icon name="plus" size={16} />
+              <Logo name="google" size={16} />
               Add account
             </button>
           </form>
@@ -53,8 +54,8 @@ export default async function Credentials() {
             </p>
             <form method="post" action="/api/google/connect">
               <button className="button primary" disabled={!identity}>
+                <Logo name="google" size={18} />
                 Connect with Google
-                <Icon name="arrow" size={16} />
               </button>
             </form>
           </EmptyState>

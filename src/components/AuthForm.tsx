@@ -3,6 +3,7 @@ import { createAuthClient } from "better-auth/react";
 import { oauthProviderClient } from "@better-auth/oauth-provider/client";
 import { useState } from "react";
 import { Icon } from "./Icon";
+import { Logo } from "./Logo";
 const client = createAuthClient({ plugins: [oauthProviderClient()] });
 export function AuthForm({
   enabled,
@@ -55,12 +56,13 @@ export function AuthForm({
         }}
       >
         <button className="button primary" disabled={!enabled || busy}>
+          {!consent && <Logo name="google" size={18} />}
           {busy
             ? "Connecting…"
             : consent
               ? "Allow this connection"
               : "Continue with Google"}
-          <Icon name="arrow" size={17} />
+          {consent && <Icon name="arrow" size={17} />}
         </button>
       </form>
       {consent && (
