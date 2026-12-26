@@ -19,7 +19,7 @@ No scraping, media downloads, built-in LLM, Watch History, Watch Later, or YouTu
 
 ## Run your own instance
 
-Requires Node.js 22.13+ (Node 24 recommended), npm, a dedicated Cloud Firestore Standard database on Spark, a Google Cloud project, and a Vercel account if deploying there. Use a dedicated database.
+Requires Node.js 24, npm, a dedicated Cloud Firestore Standard database on Spark, a Google Cloud project, and a Vercel account if deploying there. Use a dedicated database.
 
 1. Clone this repository and run `npm ci`.
 2. Copy `.env.example` to `.env.local`. Fill server variables. Never commit this file.

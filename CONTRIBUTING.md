@@ -1,6 +1,6 @@
 # Contributing
 
-Use Node.js 22.13+ and the committed npm lockfile. Run `npm ci`, `npm run typecheck`, `npm test`, and `npm run build`. See the README for a dedicated local test database and Google project.
+Use Node.js 24 and the committed npm lockfile. Run `npm ci`, `npm run typecheck`, `npm test`, and `npm run build`. See the README for a dedicated local test database and Google project.
 
 Add tools in `src/server/tools.ts` with constrained schemas, explicit scopes, useful descriptions, and truthful read-only/destructive annotations. Route mutations through approval and idempotency controls. Never add arbitrary URL fetching, scraping, token passthrough, or embedded LLM dependencies.
 
