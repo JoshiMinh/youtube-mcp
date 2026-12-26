@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { configured } from "./config";
 import { sessionIdentity } from "./auth";
-import { owned } from "./db";
+import { listOwned } from "./store";
 export async function dashboard() {
   if (!configured()) return null;
   let identity;
@@ -11,26 +11,34 @@ export async function dashboard() {
   } catch {
     redirect("/sign-in");
   }
-  const result = await owned(identity.userId, async (c) => {
-    const connections = (
-      await c.query(
-        "SELECT id,title,channel_id,status,permissions FROM google_connections WHERE user_id=$1 ORDER BY title",
-        [identity.userId],
+  const [connections, operations, jobs] = await Promise.all([
+    listOwned("app_connections", identity.userId),
+    listOwned("app_operations", identity.userId),
+    listOwned("app_jobs", identity.userId),
+  ]);
+  return {
+    identity,
+    connections: connections.map(
+      ({ id, title, channel_id, status, permissions }) => ({
+        id,
+        title,
+        channel_id,
+        status,
+        permissions,
+      }),
+    ),
+    operations: operations
+      .filter((x) => new Date(x.expires_at).getTime() > Date.now())
+      .sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
       )
-    ).rows;
-    const operations = (
-      await c.query(
-        "SELECT id,kind,status,created_at,expires_at FROM operations WHERE user_id=$1 AND expires_at>now() ORDER BY created_at DESC LIMIT 20",
-        [identity.userId],
+      .slice(0, 20),
+    jobs: jobs
+      .sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
       )
-    ).rows;
-    const jobs = (
-      await c.query(
-        "SELECT id,status,cursor,error FROM jobs WHERE user_id=$1 ORDER BY created_at DESC LIMIT 20",
-        [identity.userId],
-      )
-    ).rows;
-    return { identity, connections, operations, jobs };
-  });
-  return result;
+      .slice(0, 20),
+  };
 }

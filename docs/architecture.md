@@ -4,13 +4,13 @@ This document records the approved design. See README and SECURITY for implement
 
 # Proposed architecture
 
-Use one Next.js App Router application with TypeScript on Vercel’s Node.js runtime. Keep the UI, OAuth provider, MCP endpoint, and YouTube service layer in one repository. Use the official TypeScript MCP SDK, Better Auth with its OAuth Provider plugin, Zod for tool validation, a small PostgreSQL driver and SQL migrations, Google’s OAuth client library, and direct calls to official YouTube REST APIs. Use CSS with shared design tokens; avoid a large component framework.
+Use one Next.js App Router application with TypeScript on Vercel’s Node.js runtime. Keep the UI, OAuth provider, MCP endpoint, and YouTube service layer in one repository. Use the official TypeScript MCP SDK, Better Auth with its OAuth Provider plugin, Zod for tool validation, Firebase Admin SDK and the Better Auth Firestore adapter, Google’s OAuth client library, and direct calls to official YouTube REST APIs. Use CSS with shared design tokens; avoid a large component framework.
 
 Better Auth provides the app session and MCP authorization server. Its OAuth Provider supports PKCE, resource indicators, metadata discovery, rotating refresh tokens, CIMD, and dynamic client registration. Pin compatible stable versions and prove the complete flow in phase 1 before building tools. Do not write a custom OAuth protocol implementation. [Better Auth OAuth Provider](https://better-auth.com/docs/plugins/oauth-provider), [official MCP SDKs](https://modelcontextprotocol.io/docs/sdk).
 
-Use portable PostgreSQL, initially Neon’s free tier, with pooled connections. Store durable state there; never depend on a Vercel process or local filesystem surviving between calls. No Redis, paid queue, built-in LLM, or permanent streaming connection is required. Free-tier exhaustion causes a clear pause or unavailable response. Confirm Vercel Hobby eligibility for the intended noncommercial pilot. [Neon plans](https://neon.com/docs/introduction/plans), [Vercel Hobby](https://vercel.com/docs/plans/hobby).
+Use a separate Firebase project with Cloud Firestore Standard on the no-billing Spark plan. Keep Next.js on Vercel. Firebase is the durable server database; Firebase Authentication is not used because the MCP authorization server remains Better Auth. No Redis, paid queue, built-in LLM, or permanent streaming connection is required. Free-tier exhaustion returns an unavailable response or pauses a job. No automatic billing upgrades.
 
-The request path is: MCP client → HTTPS /mcp → app token validation → user permissions and quota reservation → approval check when required → Google API → structured result. The dashboard uses the same authorization and service layer. PostgreSQL holds connections, approvals, quota reservations, and job checkpoints.
+The request path is: MCP client → HTTPS /mcp → app token validation → user permissions and quota reservation → approval check when required → Google API → structured result. The dashboard uses the same authorization and service layer. Firestore holds connections, approvals, quota reservations, and job checkpoints.
 
 # Authentication and account isolation
 
@@ -26,23 +26,22 @@ Serve OAuth authorization-server and protected-resource metadata at their standa
 
 Use secure HttpOnly cookies, CSRF protection, output escaping, Content Security Policy, origin validation, request limits, and structured logs that omit secrets and raw private content. Treat video titles, descriptions, and comments as untrusted data. Use established library encryption for stored Google tokens; keep its encryption key and rotation versions in server-only Vercel variables. Never put secrets in NEXT_PUBLIC variables, URLs, Git history, screenshots, or browser bundles.
 
-# Proposed database schema
+# Firestore schema (approved Firebase revision)
 
-Use UUID primary keys, timestamps, indexed ownership fields, foreign keys, and explicit expiry columns. Exact auth table names follow the chosen library’s generated migrations.
+The operator approved a separate Firebase project after the initial SQL design. All collections are server-only. Client rules deny every read/write, including signed-in clients; Admin SDK access uses a dedicated roles/datastore.user identity. App queries and transactions enforce ownership because Admin SDK bypasses rules. No foreign keys or row-level SQL policies are assumed.
 
-- Auth library tables: users, sessions, linked identity accounts, verification/state records, OAuth clients, consents, access/refresh grants, and signing keys. Persist and encrypt sensitive fields according to their purpose.
-- invitations: id, normalized_email, invited_by, expires_at, accepted_user_id, revoked_at.
-- google_connections: id, user_id, Google subject, selected_channel_id, granted_scopes, encrypted access/refresh tokens, expiry, credential_profile_id, status, last_validated_at. A user may hold distinct authorized channel connections; each tool selects an owned connection explicitly.
-- credential_profiles: id, deployment_mode, Google project identifier, credential type, server configuration reference, and masked display metadata. Self-hosted secrets live in environment variables. Hosted users cannot upload BYOK secrets in the first release.
-- user_permissions: user_id, connection_id, enabled tool groups, optional resource restrictions, updated_at.
-- quota_buckets: project/profile, bucket type, Pacific reset date, configured limit, reserved amount, consumed estimate. user_quota_buckets applies the same ledger per user.
-- api_usage_events: user, connection, tool, Google method, bucket, estimated units, outcome, request ID, timestamp. Avoid resource content and credentials.
-- operations: owner, connection, immutable parameters, operation digest, source snapshot reference, estimated cost, status, approval expiry, approved_at, started_job_id.
-- jobs and job_steps: owner, operation, status, lease expiry, cursor, bounded steps, outcomes, retry count, reconciliation state, idempotency key.
-- resource_snapshots: owner, connection, source IDs and relevant order/state, expires_at. Store only data needed for previews or active jobs.
-- audit_events and deletion_tasks: minimal security events and durable cleanup progress.
+- Better Auth adapter collections: user, session, account, verification, OAuth clients/consents/access and refresh grants, signing keys, and rate limits. The adapter supplies authentication persistence and transactional uniqueness.
+- app_connections: user_id, channel_id, granted scopes, encrypted tokens, expiry and validation timestamps, enabled permissions. app_connection_keys provides deterministic user/channel uniqueness.
+- app_invitations: allowlisted email and invitation state; environment pilot emails can also authorize the pilot.
+- app_google_states: single-use OAuth state, owner, verifier, expiry.
+- app_quota: deterministic user/project/date/bucket IDs, count, creation timestamp. Both quota buckets and a usage event are written in one Firestore transaction.
+- app_usage: minimal owner, method, estimated units, outcome and timestamp.
+- app_operations: owner/connection, immutable parameters, source snapshots, steps, digest, approval state and expiry. Preview documents are capped below Firestore's 1 MiB limit.
+- app_jobs: operation ID, owner, cursor, status, lease expiry/token, progress and bounded results. app_job_steps checkpoints each dispatched step and uncertain outcomes.
+- app_direct_requests: owner, deterministic idempotency key, digest, dispatch state and result.
+- app_request_limits: deterministic user/minute counts. app_revocations: encrypted token pending Google revocation. app_maintenance: last successful cleanup timestamp.
 
-Enforce owner predicates at every repository call and composite ownership constraints for connections, operations, jobs, and snapshots. Use transaction-local PostgreSQL row policies for application-owned user tables as defense in depth. Auth library access uses its supported adapter; never expose a database connection or privileged query interface to the frontend.
+Use equality indexes on owner, connection and job IDs and timestamp indexes for cleanup. Large payloads and encrypted fields are excluded from indexing. Firestore transactions fence approvals, reservations, job leases and checkpoints; there are no process-local durability assumptions. Daily maintenance handles retention without billing-dependent TTL. Free Spark quota exhaustion may delay cleanup, so monitor failures and stop invitations if maintenance cannot run.
 
 # MCP endpoint and tool directory
 
@@ -158,7 +157,7 @@ youtube-mcp/
 2. **Read tools and quota controls.** Add search, metadata, library reads, comments, usage, and supported analytics templates. Verify official response mappings, pagination, unavailable resources, per-user/global reservations, and missing Google scopes.
 3. **Mutations and approvals.** Implement playlist, rating, subscription, and comment actions with dashboard previews. Verify direct single-action behavior, mandatory sensitive approvals, parameter tampering, expired/replayed approvals, and cross-user access denial.
 4. **Playlist organization and durable jobs.** Add sort, merge, deduplication, leases, checkpoints, cancellation, pause/resume, and uncertain-write reconciliation. Verify concurrent edits, quota exhaustion, process interruption, and lost responses without duplicate insertions.
-5. **Complete interface and independent deployment.** Finish all requested screens, themes, accessibility, tool directory, docs, agent setup instructions, environment validation, and Deploy to Vercel entry point. Verify a clean clone with a separate Google project and PostgreSQL database. Google project setup, consent configuration, database provisioning, secrets, and exact redirect registration remain explicit setup steps; the deploy button cannot automate those permissions.
+5. **Complete interface and independent deployment.** Finish all requested screens, themes, accessibility, tool directory, docs, agent setup instructions, environment validation, and Deploy to Vercel entry point. Verify a clean clone with a separate Google project and Cloud Firestore database. Google project setup, consent configuration, database provisioning, secrets, and exact redirect registration remain explicit setup steps; the deploy button cannot automate those permissions.
 6. **Pilot release and publication readiness.** Run type checking, build, security/contract tests, dependency and secret scans, and end-to-end account flows. Verify maintenance/deletion and free-tier limits, add CI and release docs, publish the public GitHub repository, deploy the pilot, and prepare directory review materials. All requested supported core features are included by the completed pilot milestone; directory submissions and public registration are later launch actions.
 
 Use test fixtures and controlled test playlists for automated checks. Avoid destructive tests against a user’s real library. Confirm actual ChatGPT/Claude access when user accounts are available; report any client checks blocked by account permissions.

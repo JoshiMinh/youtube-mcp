@@ -52,8 +52,8 @@ export default function Docs() {
             </ol>
             <h3>Setting up this instance</h3>
             <p>
-              The operator configures PostgreSQL, Google OAuth, encryption keys,
-              a privacy contact, and the pilot email list as server-only
+              The operator configures Cloud Firestore, Google OAuth, encryption
+              keys, a privacy contact, and the pilot email list as server-only
               environment variables. Run auth migrations before application
               migrations. The repository’s <code>.env.example</code> and README
               contain the exact commands. An unconfigured instance shows setup
@@ -181,17 +181,16 @@ export default function Docs() {
                 origin.
               </li>
               <li>
-                Provision PostgreSQL. Set{" "}
+                Provision Cloud Firestore. Set{" "}
                 <code>DEPLOYMENT_MODE=self-hosted</code>, <code>APP_URL</code>,{" "}
-                <code>DATABASE_URL</code>, Google credentials, pilot emails,
-                operator email, and generated secrets in Vercel environment
-                variables.
+                <code>FIREBASE_PROJECT_ID</code> and a server-only runtime
+                credential, Google credentials, pilot emails, operator email,
+                and generated secrets in Vercel environment variables.
               </li>
               <li>
-                Pull server environment variables locally, run{" "}
-                <code>npm run db:auth</code>, then{" "}
-                <code>npm run db:migrate</code>. Deploy and verify the cleanup
-                task and OAuth flows.
+                Deploy the deny-all Firestore client rules and configure the
+                runtime service account. Deploy and verify the cleanup task and
+                OAuth flows.
               </li>
             </ol>
             <p>

@@ -4,7 +4,8 @@ import { jwt } from "better-auth/plugins";
 import { oauthProvider } from "@better-auth/oauth-provider";
 import { oauthProviderResourceClient } from "@better-auth/oauth-provider/resource-client";
 import { cimd } from "@better-auth/cimd";
-import { db } from "./db";
+import { store, list } from "./store";
+import { firestoreAdapter } from "better-auth-firestore";
 import { appUrl, requireEnv, scopes } from "./config";
 import { safeMetadataFetch } from "./metadata-fetch";
 import { AppError } from "./errors";
@@ -16,18 +17,21 @@ export async function invited(email: string) {
       .some((x) => x.trim().toLowerCase() === email.toLowerCase())
   )
     return true;
-  const result = await db().query(
-    "SELECT 1 FROM invitations WHERE lower(email)=lower($1) AND revoked_at IS NULL AND expires_at>now()",
-    [email],
+  const matches = await list(
+    "app_invitations",
+    [["email", "==", email.toLowerCase()]],
+    10,
   );
-  return result.rowCount !== 0;
+  return matches.some(
+    (row) => !row.revoked_at && new Date(row.expires_at).getTime() > Date.now(),
+  );
 }
 function createAuth() {
   return betterAuth({
     appName: "YouTube MCP",
     baseURL: appUrl(),
     secret: requireEnv("BETTER_AUTH_SECRET"),
-    database: db(),
+    database: firestoreAdapter({ firestore: store(), debugLogs: false }),
     disabledPaths: ["/token"],
     socialProviders: {
       google: {
@@ -130,39 +134,51 @@ export async function mcpIdentity(request: Request): Promise<Identity> {
     );
   // Local JWT verification alone cannot observe revoked grants. Require the
   // live consent and (when present) the provider session on every request.
-  const consent = await db().query(
-    'SELECT scopes FROM "oauthConsent" WHERE "userId"=$1 AND "clientId"=$2',
-    [payload.sub, clientId],
+  const adapter = (await auth().$context).adapter;
+  const consents = await adapter.findMany<any>({
+    model: "oauthConsent",
+    where: [
+      { field: "userId", value: payload.sub },
+      { field: "clientId", value: clientId },
+    ],
+  });
+  const currentConsents = consents.filter(
+    (r) =>
+      typeof payload.iat === "number" &&
+      new Date(r.createdAt).getTime() <= payload.iat * 1000,
   );
-  if (!consent.rows.length)
+  if (!currentConsents.length)
     throw new AppError(
       "invalid_token",
       "This connector authorization was revoked.",
       401,
     );
   if (typeof payload.sid === "string") {
-    const active = await db().query(
-      'SELECT 1 FROM session WHERE id=$1 AND "userId"=$2 AND "expiresAt">now()',
-      [payload.sid, payload.sub],
-    );
-    if (!active.rowCount)
+    const active = await adapter.findOne<any>({
+      model: "session",
+      where: [
+        { field: "id", value: payload.sid },
+        { field: "userId", value: payload.sub },
+      ],
+    });
+    if (!active || new Date(active.expiresAt).getTime() <= Date.now())
       throw new AppError(
         "invalid_token",
         "The connector session expired.",
         401,
       );
   }
-  const { rows } = await db().query(
-    'SELECT email,"emailVerified" FROM "user" WHERE id=$1',
-    [payload.sub],
-  );
-  if (!rows[0]?.emailVerified || !(await invited(rows[0].email)))
+  const user = await adapter.findOne<any>({
+    model: "user",
+    where: [{ field: "id", value: payload.sub }],
+  });
+  if (!user?.emailVerified || !(await invited(user.email)))
     throw new AppError(
       "forbidden",
       "Pilot access is no longer available.",
       403,
     );
-  const granted = new Set(consent.rows.flatMap((r) => r.scopes as string[]));
+  const granted = new Set(currentConsents.flatMap((r) => r.scopes as string[]));
   return {
     userId: payload.sub,
     clientId,

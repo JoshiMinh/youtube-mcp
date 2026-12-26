@@ -146,6 +146,30 @@ export default async function Credentials() {
           </button>
         </form>
       </section>
+      <section className="panel padded">
+        <h2>Delete your account</h2>
+        <p className="muted">
+          Disconnect all Google accounts and delete your profile, connector
+          grants, previews, jobs, and usage records. Completed YouTube changes
+          remain. Type DELETE to confirm.
+        </p>
+        <form method="post" action="/api/connections">
+          <input type="hidden" name="action" value="delete_account" />
+          <label className="checkbox">
+            Confirmation{" "}
+            <input
+              name="confirmation"
+              required
+              pattern="DELETE"
+              aria-label="Type DELETE to confirm account deletion"
+              disabled={!data}
+            />
+          </label>
+          <button className="button danger" disabled={!data}>
+            Permanently delete my account
+          </button>
+        </form>
+      </section>
     </>
   );
 }

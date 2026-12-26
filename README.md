@@ -4,7 +4,7 @@ An open-source, multi-user YouTube MCP server built with Next.js and TypeScript.
 
 **Status:** initial pilot implementation. Real Google and MCP client acceptance tests require configured accounts. Never treat a setup-only deployment as a connected YouTube service.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FJoshiMinh%2Fyoutube-mcp&project-name=youtube-mcp&repository-name=youtube-mcp&env=APP_URL,DATABASE_URL,BETTER_AUTH_SECRET,GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET,TOKEN_ENCRYPTION_KEY,CRON_SECRET,PILOT_EMAILS,OPERATOR_EMAIL&envDescription=Configure%20your%20Google%20project%20and%20PostgreSQL%20database.%20All%20secrets%20are%20server-only.&envLink=https%3A%2F%2Fgithub.com%2FJoshiMinh%2Fyoutube-mcp%2Fblob%2Fmain%2Fdocs%2Fself-hosting.md)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FJoshiMinh%2Fyoutube-mcp&project-name=youtube-mcp&repository-name=youtube-mcp&env=APP_URL,FIREBASE_PROJECT_ID,FIREBASE_SERVICE_ACCOUNT_JSON,BETTER_AUTH_SECRET,GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET,TOKEN_ENCRYPTION_KEY,CRON_SECRET,PILOT_EMAILS,OPERATOR_EMAIL&envDescription=Configure%20your%20Google%20project%20and%20Cloud%20Firestore%20database.%20All%20secrets%20are%20server-only.&envLink=https%3A%2F%2Fgithub.com%2FJoshiMinh%2Fyoutube-mcp%2Fblob%2Fmain%2Fdocs%2Fself-hosting.md)
 
 ## Capabilities
 
@@ -19,7 +19,7 @@ No scraping, media downloads, built-in LLM, Watch History, Watch Later, or YouTu
 
 ## Run your own instance
 
-Requires Node.js 22.13+ (Node 24 recommended), npm, PostgreSQL, a Google Cloud project, and a Vercel account if deploying there. Use a dedicated database.
+Requires Node.js 22.13+ (Node 24 recommended), npm, a dedicated Cloud Firestore Standard database on Spark, a Google Cloud project, and a Vercel account if deploying there. Use a dedicated database.
 
 1. Clone this repository and run `npm ci`.
 2. Copy `.env.example` to `.env.local`. Fill server variables. Never commit this file.
@@ -29,10 +29,10 @@ Requires Node.js 22.13+ (Node 24 recommended), npm, PostgreSQL, a Google Cloud p
    - `https://YOUR-ORIGIN/api/google/callback` — YouTube access.
 5. Set `APP_URL` to the exact origin, `DEPLOYMENT_MODE=self-hosted`, `PILOT_EMAILS` to a comma-separated allowlist, and `OPERATOR_EMAIL` to your privacy contact. In Google Testing, also add your test users there.
 6. Generate separate random secrets. Set `BETTER_AUTH_SECRET` and `CRON_SECRET` to at least 32 random bytes encoded as base64url; `TOKEN_ENCRYPTION_KEY` must be exactly 32 random bytes encoded as base64. Use your secret manager or local tooling and keep values out of chat and logs.
-7. Run `npm run db:auth`, then `npm run db:migrate`.
+7. Create the default Firestore Standard database in your Firebase project, deploy `firestore.rules` and `firestore.indexes.json`, and configure a dedicated runtime service account with `roles/datastore.user`. Set `FIREBASE_PROJECT_ID` and the server-only `FIREBASE_SERVICE_ACCOUNT_JSON`. See self-hosting for exact steps.
 8. Run `npm run build` and `npm start`, or deploy on Vercel. Register the final origin before testing OAuth.
 
-For a Vercel project, link it and provision/pull environment variables **before** migrations or the development server. Store production secrets in Vercel. A deploy button cannot create your consent screen, accept provider terms, or authorize a Google account.
+For a Vercel project, link it and provision/pull environment variables **before** the development server. Store production secrets in Vercel. A deploy button cannot create your consent screen, accept provider terms, or authorize a Google account.
 
 ## Connect an assistant
 
@@ -63,10 +63,10 @@ npm run build
 npm run test:e2e
 ```
 
-Database tests run real PostgreSQL semantics through PGlite. Browser tests use an unconfigured local instance and do not perform Google writes. Live client tests must use controlled test playlists and separate invited test accounts.
+Database and access-rule tests run against the official Firestore emulator (Java 25 required). Browser tests use an unconfigured local instance and do not perform Google writes. Live client tests must use controlled test playlists and separate invited test accounts.
 
 ## Project layout
 
-`src/app` contains the interface and HTTP routes. `src/server` contains authentication, official API adapters, tool registry, quotas, approvals, and jobs. `db/migrations` holds application SQL; auth migrations are generated/applied by the installed auth library. `docs` contains deployment, architecture, policies, and acceptance instructions.
+`src/app` contains the interface and HTTP routes. `src/server` contains authentication, official API adapters, tool registry, quotas, approvals, and jobs. `firestore.rules` denies all direct client access; `firestore.indexes.json` excludes sensitive document payloads from indexes. Better Auth persists through a Firestore adapter; no SQL migration is required. `docs` contains deployment, architecture, policies, and acceptance instructions.
 
 See [self-hosting](docs/self-hosting.md), [security](SECURITY.md), [architecture](docs/architecture.md), and [acceptance checks](docs/acceptance.md). MIT licensed. Independent project; not affiliated with Google, YouTube, OpenAI, or Anthropic.

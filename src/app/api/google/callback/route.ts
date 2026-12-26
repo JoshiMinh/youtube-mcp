@@ -1,5 +1,6 @@
 import { sessionIdentity } from "@/server/auth";
-import { db, owned } from "@/server/db";
+import { atomic, getOwned, ref, get } from "@/server/store";
+import { randomUUID } from "node:crypto";
 import { googleClient } from "@/server/youtube";
 import { appUrl } from "@/server/config";
 import { digest, seal, unseal } from "@/server/security";
@@ -13,14 +14,21 @@ export async function GET(request: Request) {
     const state = url.searchParams.get("state"),
       code = url.searchParams.get("code");
     if (!state || !code) throw new Error("Missing OAuth response");
-    const { rows } = await db().query(
-      "DELETE FROM google_states WHERE state_hash=$1 AND user_id=$2 AND expires_at>now() RETURNING verifier",
-      [digest(state), identity.userId],
-    );
-    if (!rows[0]) throw new Error("Invalid OAuth state");
+    const stateRecord = await atomic(async (tx) => {
+      const record = await getOwned(
+        "app_google_states",
+        digest(state),
+        identity.userId,
+        tx,
+      );
+      if (new Date(record.expires_at).getTime() <= Date.now())
+        throw new Error("Expired OAuth state");
+      tx.delete(ref("app_google_states", record.id));
+      return record;
+    });
     const { tokens } = await googleClient().getToken({
       code,
-      codeVerifier: unseal(rows[0].verifier),
+      codeVerifier: unseal(stateRecord.verifier),
     });
     if (!tokens.access_token) throw new Error("Missing token");
     await reserve(identity.userId, "general", 1, "channels.GET");
@@ -42,21 +50,34 @@ export async function GET(request: Request) {
         ? ["analytics"]
         : []),
     ];
-    await owned(identity.userId, (c) =>
-      c.query(
-        "INSERT INTO google_connections(user_id,channel_id,title,access_token,refresh_token,expires_at,scopes,permissions) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(user_id,channel_id) DO UPDATE SET title=EXCLUDED.title,access_token=EXCLUDED.access_token,refresh_token=COALESCE(EXCLUDED.refresh_token,google_connections.refresh_token),expires_at=EXCLUDED.expires_at,scopes=EXCLUDED.scopes,permissions=EXCLUDED.permissions,status='active',last_validated_at=now()",
-        [
-          identity.userId,
-          channel.id,
-          channel.snippet.title,
-          seal(tokens.access_token!),
-          tokens.refresh_token ? seal(tokens.refresh_token) : null,
-          new Date(tokens.expiry_date || Date.now() + 3500000),
-          scopes,
-          permissions,
-        ],
-      ),
-    );
+    const key = digest({ userId: identity.userId, channelId: channel.id });
+    await atomic(async (tx) => {
+      const mapping = await get("app_connection_keys", key, tx),
+        id = mapping?.connection_id || randomUUID();
+      const previous = await get("app_connections", id, tx);
+      if (previous && previous.user_id !== identity.userId)
+        throw new Error("Connection ownership mismatch");
+      tx.set(ref("app_connection_keys", key), {
+        user_id: identity.userId,
+        connection_id: id,
+      });
+      tx.set(ref("app_connections", id), {
+        id,
+        user_id: identity.userId,
+        channel_id: channel.id,
+        title: channel.snippet.title,
+        access_token: seal(tokens.access_token!),
+        refresh_token: tokens.refresh_token
+          ? seal(tokens.refresh_token)
+          : previous?.refresh_token || null,
+        expires_at: new Date(tokens.expiry_date || Date.now() + 3500000),
+        scopes,
+        permissions,
+        status: "active",
+        created_at: previous?.created_at || new Date(),
+        last_validated_at: new Date(),
+      });
+    });
     return Response.redirect(`${appUrl()}/dashboard?notice=connected`);
   } catch {
     return Response.redirect(`${appUrl()}/dashboard?notice=connection_failed`);

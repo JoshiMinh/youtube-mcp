@@ -1,7 +1,7 @@
 import { sessionIdentity } from "@/server/auth";
-import { owned } from "@/server/db";
+import { atomic, getOwned, ref } from "@/server/store";
 import { sameOrigin } from "@/server/security";
-import { disconnect } from "@/server/accounts";
+import { disconnect, revokeConnectors, deleteAccount } from "@/server/accounts";
 import { appUrl } from "@/server/config";
 import { publicError } from "@/server/errors";
 import { z } from "zod";
@@ -11,19 +11,15 @@ export async function POST(request: Request) {
     const i = await sessionIdentity(request.headers),
       f = await request.formData(),
       action = f.get("action");
-    if (action === "revoke_connectors") {
-      await owned(i.userId, async (c) => {
-        await c.query(
-          'UPDATE "oauthRefreshToken" SET revoked=now() WHERE "userId"=$1 AND revoked IS NULL',
-          [i.userId],
+    if (action === "revoke_connectors") await revokeConnectors(i.userId);
+    else if (action === "delete_account") {
+      if (f.get("confirmation") !== "DELETE")
+        return Response.json(
+          { error: "confirmation_required" },
+          { status: 400 },
         );
-        await c.query('DELETE FROM "oauthAccessToken" WHERE "userId"=$1', [
-          i.userId,
-        ]);
-        await c.query('DELETE FROM "oauthConsent" WHERE "userId"=$1', [
-          i.userId,
-        ]);
-      });
+      await deleteAccount(i.userId);
+      return Response.redirect(appUrl() + "/sign-in", 303);
     } else {
       const id = z.uuid().parse(f.get("connectionId"));
       if (action === "disconnect") await disconnect(i.userId, id);
@@ -31,16 +27,14 @@ export async function POST(request: Request) {
         const permissions = z
           .array(z.enum(["read", "write", "analytics"]))
           .parse(f.getAll("permissions"));
-        await owned(i.userId, (c) =>
-          c.query(
-            "UPDATE google_connections SET permissions=$3 WHERE id=$1 AND user_id=$2",
-            [id, i.userId, permissions],
-          ),
-        );
+        await atomic(async (tx) => {
+          await getOwned("app_connections", id, i.userId, tx);
+          tx.update(ref("app_connections", id), { permissions });
+        });
       }
     }
-    return Response.redirect(`${appUrl()}/credentials`, 303);
-  } catch (e) {
-    return Response.json(publicError(e), { status: 400 });
+    return Response.redirect(appUrl() + "/credentials", 303);
+  } catch (error) {
+    return Response.json(publicError(error), { status: 400 });
   }
 }

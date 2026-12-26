@@ -30,8 +30,8 @@ export default function Privacy() {
             sent to an assistant unless requested through its authorized tools.
           </p>
           <p>
-            Vercel hosts this application. PostgreSQL stores account and
-            operation data; the hosted pilot proposes Neon. Independent
+            Vercel hosts this application. Cloud Firestore stores account and
+            operation data in a separate Firebase project. Independent
             self-hosted operators may select another database provider. Session
             cookies are necessary for sign-in, consent, and account management.
             Theme preference is stored on your device.

@@ -7,7 +7,8 @@ export function SetupNotice() {
       <div>
         <strong>This instance is waiting for setup.</strong>
         <p>
-          The operator needs to connect PostgreSQL and configure Google OAuth.{" "}
+          The operator needs to connect Cloud Firestore and configure Google
+          OAuth.{" "}
           <Link href="/docs#setup">
             View setup instructions <span aria-hidden="true">→</span>
           </Link>

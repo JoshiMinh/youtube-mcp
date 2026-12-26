@@ -1,4 +1,4 @@
-import { owned } from "./db";
+import { atomic, get, getOwned, list, create, update, ref } from "./store";
 import {
   operation,
   checkSnapshots,
@@ -7,50 +7,61 @@ import {
 } from "./operations";
 import { youtube } from "./youtube";
 import { AppError } from "./errors";
+import { randomUUID } from "node:crypto";
 export async function job(userId: string, id: string) {
-  const r = await owned(
-    userId,
-    async (c) =>
-      (
-        await c.query(
-          "SELECT id,operation_id,connection_id,status,cursor,error,lease_until,created_at,updated_at FROM jobs WHERE id=$1 AND user_id=$2",
-          [id, userId],
-        )
-      ).rows[0],
-  );
-  if (!r)
-    throw new AppError("job_unavailable", "This job is unavailable.", 404);
-  return r;
+  const j = await getOwned("app_jobs", id, userId);
+  const { lease_token, ...publicJob } = j;
+  return publicJob;
 }
 export async function start(userId: string, id: string) {
-  const op = await operation(userId, id);
+  const op = await operation(userId, id),
+    existing = await get("app_jobs", id);
+  if (existing) {
+    if (existing.user_id !== userId)
+      throw new AppError("job_unavailable", "This job is unavailable.", 404);
+    return resume(userId, id);
+  }
   await checkSnapshots(userId, op.connection_id, op.snapshot || []);
-  const result = await owned(userId, async (c) => {
-    const existing = (
-      await c.query(
-        "SELECT id FROM jobs WHERE operation_id=$1 AND user_id=$2",
-        [id, userId],
-      )
-    ).rows[0];
-    if (existing) return existing.id;
-    const claimed = await c.query(
-      "UPDATE operations SET status='running' WHERE id=$1 AND user_id=$2 AND status='approved' AND expires_at>now() RETURNING id",
-      [id, userId],
-    );
-    if (!claimed.rowCount)
+  await atomic(async (tx) => {
+    const current = await getOwned("app_operations", id, userId, tx),
+      already = await get("app_jobs", id, tx),
+      connection = await getOwned(
+        "app_connections",
+        op.connection_id,
+        userId,
+        tx,
+      );
+    if (already) return;
+    if (
+      current.status !== "approved" ||
+      new Date(current.expires_at).getTime() <= Date.now()
+    )
       throw new AppError(
         "approval_required",
         "Approve this operation in the dashboard before starting it.",
         403,
       );
-    return (
-      await c.query(
-        "INSERT INTO jobs(user_id,operation_id,connection_id) VALUES($1,$2,$3) RETURNING id",
-        [userId, id, op.connection_id],
-      )
-    ).rows[0].id;
+    if (connection.status !== "active")
+      throw new AppError(
+        "connection_required",
+        "Reconnect Google before starting.",
+        403,
+      );
+    tx.update(ref("app_operations", id), { status: "running" });
+    tx.create(ref("app_jobs", id), {
+      id,
+      user_id: userId,
+      operation_id: id,
+      connection_id: op.connection_id,
+      status: "paused",
+      cursor: 0,
+      lease_until: null,
+      lease_token: null,
+      created_at: new Date(),
+      updated_at: new Date(),
+    });
   });
-  return resume(userId, result);
+  return resume(userId, id);
 }
 export function expectedSnapshots(
   initial: Snapshot[],
@@ -84,41 +95,51 @@ export function expectedSnapshots(
   }
   return snapshots;
 }
+
 export async function resume(userId: string, id: string) {
   const j = await job(userId, id);
   if (
     ["completed", "cancelled", "needs_review", "uncertain"].includes(j.status)
   )
     return j;
-  const leased = await owned(userId, (c) =>
-    c.query(
-      "UPDATE jobs SET status='running',lease_until=now()+interval '75 seconds',updated_at=now() WHERE id=$1 AND user_id=$2 AND status IN ('paused','running') AND (lease_until IS NULL OR lease_until<now()) RETURNING *",
-      [id, userId],
-    ),
-  );
-  if (!leased.rowCount)
-    throw new AppError(
-      "job_busy",
-      "Another request is processing this job.",
-      409,
-    );
-  let cursor = leased.rows[0].cursor as number;
+  const token = randomUUID();
+  const claimed = await atomic(async (tx) => {
+    const current = await getOwned("app_jobs", id, userId, tx);
+    if (
+      !["paused", "running"].includes(current.status) ||
+      (current.lease_until &&
+        new Date(current.lease_until).getTime() > Date.now())
+    )
+      throw new AppError(
+        "job_busy",
+        "Another request is processing this job.",
+        409,
+      );
+    tx.update(ref("app_jobs", id), {
+      status: "running",
+      lease_token: token,
+      lease_until: new Date(Date.now() + 75000),
+      updated_at: new Date(),
+    });
+    return current;
+  });
+  let cursor = Number(claimed.cursor);
   try {
     const op = await operation(userId, j.operation_id),
       steps = op.steps as Step[];
-    const records = await owned(userId, (c) =>
-      c.query(
-        "SELECT position,status,result FROM job_steps WHERE job_id=$1 ORDER BY position",
-        [id],
-      ),
-    );
-    if (records.rows.some((x) => x.status !== "completed"))
+    const records = (
+      await list("app_job_steps", [["job_id", "==", id]], 2001)
+    ).sort((a, b) => a.position - b.position);
+    if (
+      records.some((x) => x.status !== "completed") ||
+      records.length !== cursor
+    )
       throw new AppError(
         "write_uncertain",
-        "A previous request stopped during a write. Review the affected resource before starting a new plan.",
+        "A previous write needs review before retrying.",
         409,
       );
-    const results = records.rows.map((x) => x.result as Record<string, any>);
+    const results = records.map((x) => x.result);
     await checkSnapshots(
       userId,
       j.connection_id,
@@ -130,24 +151,48 @@ export async function resume(userId: string, id: string) {
       cursor < steps.length && count < 20 && Date.now() < deadline;
       count++, cursor++
     ) {
-      const current = await job(userId, id);
-      if (current.status === "cancelled") return current;
       const step = structuredClone(steps[cursor]);
       if (step.body?.snippet?.playlistId === "$newPlaylist") {
-        const created = results[0]?.id;
-        if (!created)
+        if (!results[0]?.id)
           throw new AppError(
             "write_uncertain",
             "The new playlist identifier needs review.",
           );
-        step.body.snippet.playlistId = created;
+        step.body.snippet.playlistId = results[0].id;
       }
-      await owned(userId, (c) =>
-        c.query(
-          "INSERT INTO job_steps(job_id,position,status) VALUES($1,$2,'dispatching')",
-          [id, cursor],
-        ),
-      );
+      const stepId = id + "_" + cursor;
+      await atomic(async (tx) => {
+        const active = await getOwned("app_jobs", id, userId, tx),
+          prior = await get("app_job_steps", stepId, tx);
+        if (active.status === "cancelled")
+          throw new AppError("cancelled", "The job was cancelled.");
+        if (
+          active.lease_token !== token ||
+          new Date(active.lease_until).getTime() <= Date.now()
+        )
+          throw new AppError(
+            "lease_lost",
+            "Another request owns this job.",
+            409,
+          );
+        if (prior)
+          throw new AppError(
+            "write_uncertain",
+            "This step may already have been dispatched.",
+            409,
+          );
+        tx.update(ref("app_jobs", id), {
+          lease_until: new Date(Date.now() + 75000),
+        });
+        tx.create(ref("app_job_steps", stepId), {
+          id: stepId,
+          job_id: id,
+          user_id: userId,
+          position: cursor,
+          status: "dispatching",
+          created_at: new Date(),
+        });
+      });
       try {
         const result = await youtube(
           userId,
@@ -158,68 +203,72 @@ export async function resume(userId: string, id: string) {
           step.body,
         );
         results.push(result);
-        await owned(userId, async (c) => {
-          await c.query(
-            "UPDATE job_steps SET status='completed',result=$3 WHERE job_id=$1 AND position=$2",
-            [id, cursor, JSON.stringify(result)],
-          );
-          await c.query(
-            "UPDATE jobs SET cursor=$3,updated_at=now() WHERE id=$1 AND user_id=$2",
-            [id, userId, cursor + 1],
-          );
+        await atomic(async (tx) => {
+          const current = await getOwned("app_jobs", id, userId, tx);
+          tx.update(ref("app_job_steps", stepId), {
+            status: "completed",
+            result,
+          });
+          if (current.lease_token === token)
+            tx.update(ref("app_jobs", id), {
+              cursor: cursor + 1,
+              updated_at: new Date(),
+            });
         });
       } catch (error) {
         if (error instanceof AppError && error.code !== "write_uncertain")
-          await owned(userId, (c) =>
-            c.query(
-              "DELETE FROM job_steps WHERE job_id=$1 AND position=$2 AND status='dispatching'",
-              [id, cursor],
-            ),
-          );
+          await ref("app_job_steps", stepId).delete();
         throw error;
       }
     }
-    await owned(userId, async (c) => {
-      await c.query(
-        "UPDATE jobs SET status=$3,lease_until=NULL,error=NULL,updated_at=now() WHERE id=$1 AND user_id=$2 AND status<>'cancelled'",
-        [id, userId, cursor === steps.length ? "completed" : "paused"],
-      );
+    await atomic(async (tx) => {
+      const current = await getOwned("app_jobs", id, userId, tx);
+      if (current.lease_token !== token || current.status === "cancelled")
+        return;
+      tx.update(ref("app_jobs", id), {
+        status: cursor === steps.length ? "completed" : "paused",
+        lease_until: null,
+        error: null,
+        updated_at: new Date(),
+      });
       if (cursor === steps.length)
-        await c.query(
-          "UPDATE operations SET status='completed' WHERE id=$1 AND user_id=$2",
-          [j.operation_id, userId],
-        );
+        tx.update(ref("app_operations", j.operation_id), {
+          status: "completed",
+        });
     });
   } catch (error) {
     const code = error instanceof AppError ? error.code : "write_uncertain";
-    await owned(userId, (c) =>
-      c.query(
-        "UPDATE jobs SET status=$3,error=$4,lease_until=NULL,updated_at=now() WHERE id=$1 AND user_id=$2 AND status<>'cancelled'",
-        [
-          id,
-          userId,
+    await atomic(async (tx) => {
+      const current = await getOwned("app_jobs", id, userId, tx);
+      if (current.lease_token !== token || current.status === "cancelled")
+        return;
+      tx.update(ref("app_jobs", id), {
+        status:
           code === "write_uncertain"
             ? "uncertain"
-            : code === "source_changed" || code === "operation_unavailable"
+            : ["source_changed", "operation_unavailable"].includes(code)
               ? "needs_review"
               : "paused",
-          code,
-        ],
-      ),
-    );
+        error: code,
+        lease_until: null,
+        updated_at: new Date(),
+      });
+    });
   }
   return job(userId, id);
 }
 export async function cancel(userId: string, id: string) {
-  await owned(userId, (c) =>
-    c.query(
-      "UPDATE jobs SET status='cancelled',updated_at=now() WHERE id=$1 AND user_id=$2 AND status<>'completed'",
-      [id, userId],
-    ),
-  );
+  await atomic(async (tx) => {
+    const current = await getOwned("app_jobs", id, userId, tx);
+    if (current.status !== "completed")
+      tx.update(ref("app_jobs", id), {
+        status: "cancelled",
+        updated_at: new Date(),
+      });
+  });
   return {
     ...(await job(userId, id)),
     message:
-      "Future steps stopped. Any write already in flight may complete. Completed changes remain on YouTube.",
+      "Future steps stopped. A write already in flight may complete. Completed changes remain on YouTube.",
   };
 }

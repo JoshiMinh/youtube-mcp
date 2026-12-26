@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { type Identity, requireScope } from "./auth";
-import { owned } from "./db";
+import { listOwned, getOwned } from "./store";
 import { youtube } from "./youtube";
 import { usage } from "./quota";
 import {
@@ -245,29 +245,29 @@ add(
   "Use this first to find your owned channel connections and their enabled permissions.",
   z.object({}),
   async (i) =>
-    (
-      await owned(i.userId, (c) =>
-        c.query(
-          "SELECT id,channel_id,title,status,permissions FROM google_connections WHERE user_id=$1 ORDER BY title",
-          [i.userId],
-        ),
-      )
-    ).rows,
+    (await listOwned("app_connections", i.userId)).map(
+      ({ id, channel_id, title, status, permissions }) => ({
+        id,
+        channel_id,
+        title,
+        status,
+        permissions,
+      }),
+    ),
 );
 add(
   "get_permissions",
   "Connection permissions",
   "Use this to inspect the app permissions and Google scopes for an owned connection.",
   z.object(connected),
-  async (i, a) =>
-    (
-      await owned(i.userId, (c) =>
-        c.query(
-          "SELECT id,permissions,scopes,status FROM google_connections WHERE id=$1 AND user_id=$2",
-          [a.connectionId, i.userId],
-        ),
-      )
-    ).rows,
+  async (i, a) => {
+    const { id, permissions, scopes, status } = await getOwned(
+      "app_connections",
+      a.connectionId,
+      i.userId,
+    );
+    return { id, permissions, scopes, status };
+  },
 );
 add(
   "get_usage",

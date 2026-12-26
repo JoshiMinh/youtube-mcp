@@ -1,12 +1,33 @@
-import { db, owned } from "./db";
+import {
+  list,
+  listOwned,
+  create,
+  remove,
+  removeWhere,
+  atomic,
+  getOwned,
+  ref,
+} from "./store";
 import { unseal } from "./security";
+import { auth } from "./auth";
+export async function revokeConnectors(userId: string) {
+  const adapter = (await auth().$context).adapter;
+  await adapter.deleteMany({
+    model: "oauthConsent",
+    where: [{ field: "userId", value: userId }],
+  });
+  await adapter.updateMany({
+    model: "oauthRefreshToken",
+    where: [{ field: "userId", value: userId }],
+    update: { revoked: new Date() },
+  });
+  await adapter.deleteMany({
+    model: "oauthAccessToken",
+    where: [{ field: "userId", value: userId }],
+  });
+}
 export async function flushRevocations() {
-  const tasks = (
-    await db().query(
-      "SELECT id,token FROM revocation_tasks ORDER BY created_at LIMIT 100",
-    )
-  ).rows;
-  for (const t of tasks) {
+  for (const t of await list("app_revocations", [], 50))
     try {
       const r = await fetch("https://oauth2.googleapis.com/revoke", {
         method: "POST",
@@ -14,36 +35,65 @@ export async function flushRevocations() {
         body: new URLSearchParams({ token: unseal(t.token) }),
         signal: AbortSignal.timeout(5000),
       });
-      if (r.ok || r.status === 400)
-        await db().query("DELETE FROM revocation_tasks WHERE id=$1", [t.id]);
+      if (r.ok || r.status === 400) await remove("app_revocations", t.id);
     } catch {
-      /* Durable task retries at maintenance. No token logging. */
+      /* durable retry; no token logging */
     }
-  }
 }
 export async function disconnect(userId: string, id: string) {
-  await owned(userId, async (c) => {
-    const row = (
-      await c.query(
-        "SELECT refresh_token,access_token FROM google_connections WHERE id=$1 AND user_id=$2 FOR UPDATE",
-        [id, userId],
-      )
-    ).rows[0];
-    if (!row) return;
-    await c.query("INSERT INTO revocation_tasks(token) VALUES($1)", [
-      row.refresh_token || row.access_token,
-    ]);
-    await c.query("DELETE FROM google_connections WHERE id=$1 AND user_id=$2", [
+  await atomic(async (tx) => {
+    const row = await getOwned("app_connections", id, userId, tx);
+    tx.create(ref("app_revocations", id), {
       id,
-      userId,
-    ]);
-    await c.query("DELETE FROM direct_requests WHERE user_id=$1", [userId]);
-    await c.query(
-      'UPDATE "oauthRefreshToken" SET revoked=now() WHERE "userId"=$1 AND revoked IS NULL',
-      [userId],
-    );
-    await c.query('DELETE FROM "oauthAccessToken" WHERE "userId"=$1', [userId]);
-    await c.query('DELETE FROM "oauthConsent" WHERE "userId"=$1', [userId]);
+      token: row.refresh_token || row.access_token,
+      created_at: new Date(),
+    });
+    tx.delete(ref("app_connections", id));
   });
+  await revokeConnectors(userId);
+  const operations = (await listOwned("app_operations", userId)).filter(
+    (x) => x.connection_id === id,
+  );
+  for (const op of operations) {
+    await removeWhere("app_job_steps", [["job_id", "==", op.id]]);
+    await remove("app_jobs", op.id);
+    await remove("app_operations", op.id);
+  }
+  await removeWhere("app_direct_requests", [["user_id", "==", userId]]);
+  await removeWhere("app_connection_keys", [["connection_id", "==", id]]);
   await flushRevocations();
+}
+export async function deleteAccount(userId: string) {
+  for (const connection of await listOwned("app_connections", userId))
+    await disconnect(userId, connection.id);
+  const adapter = (await auth().$context).adapter;
+  await revokeConnectors(userId);
+  for (const model of [
+    "session",
+    "account",
+    "oauthConsent",
+    "oauthRefreshToken",
+    "oauthAccessToken",
+  ])
+    await adapter.deleteMany({
+      model,
+      where: [{ field: "userId", value: userId }],
+    });
+  for (const collection of [
+    "app_connections",
+    "app_connection_keys",
+    "app_operations",
+    "app_jobs",
+    "app_job_steps",
+    "app_direct_requests",
+    "app_google_states",
+    "app_usage",
+    "app_quota",
+    "app_request_limits",
+  ])
+    await removeWhere(collection, [["user_id", "==", userId]]);
+  await adapter.delete({
+    model: "user",
+    where: [{ field: "id", value: userId }],
+  });
 }

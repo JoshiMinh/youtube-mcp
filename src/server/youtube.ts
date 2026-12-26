@@ -1,5 +1,5 @@
 import { OAuth2Client } from "google-auth-library";
-import { owned } from "./db";
+import { getOwned, update, atomic, ref } from "./store";
 import { appUrl, requireEnv } from "./config";
 import { seal, unseal } from "./security";
 import { reserve } from "./quota";
@@ -27,78 +27,68 @@ export async function connection(
   userId: string,
   id: string,
 ): Promise<Connection> {
-  const row = await owned(
-    userId,
-    async (c) =>
-      (
-        await c.query(
-          "SELECT * FROM google_connections WHERE id=$1 AND user_id=$2",
-          [id, userId],
-        )
-      ).rows[0],
-  );
-  if (!row || row.status !== "active")
+  const row = await getOwned("app_connections", id, userId);
+  if (row.status !== "active")
     throw new AppError(
       "connection_required",
       "Connect an active YouTube account in the dashboard.",
       403,
     );
-  return row;
+  return row as Connection;
 }
 export async function accessToken(userId: string, id: string) {
-  return owned(userId, async (c) => {
-    const row = (
-      await c.query(
-        "SELECT * FROM google_connections WHERE id=$1 AND user_id=$2 FOR UPDATE",
-        [id, userId],
+  const row = await connection(userId, id);
+  if (new Date(row.expires_at).getTime() > Date.now() + 60000)
+    return unseal(row.access_token);
+  if (!row.refresh_token)
+    throw new AppError(
+      "reconnect_required",
+      "Your Google session expired. Reconnect in the dashboard.",
+      403,
+    );
+  const client = googleClient();
+  client.setCredentials({ refresh_token: unseal(row.refresh_token) });
+  try {
+    const { credentials } = await client.refreshAccessToken();
+    if (!credentials.access_token) throw new Error("Missing token");
+    await atomic(async (tx) => {
+      const current = await getOwned("app_connections", id, userId, tx);
+      if (
+        current.status !== "active" ||
+        current.refresh_token !== row.refresh_token
       )
-    ).rows[0] as Connection | undefined;
-    if (!row || row.status !== "active")
-      throw new AppError(
-        "connection_required",
-        "Reconnect your YouTube account.",
-        403,
-      );
-    if (new Date(row.expires_at).getTime() > Date.now() + 60000)
-      return unseal(row.access_token);
-    if (!row.refresh_token)
-      throw new AppError(
-        "reconnect_required",
-        "Your Google session expired. Reconnect in the dashboard.",
-        403,
-      );
-    const client = googleClient();
-    client.setCredentials({ refresh_token: unseal(row.refresh_token) });
-    try {
-      const { credentials } = await client.refreshAccessToken();
-      if (!credentials.access_token) throw new Error("No Google access token");
-      await c.query(
-        "UPDATE google_connections SET access_token=$1,refresh_token=COALESCE($2,refresh_token),expires_at=$3,last_validated_at=now() WHERE id=$4 AND user_id=$5",
-        [
-          seal(credentials.access_token),
-          credentials.refresh_token ? seal(credentials.refresh_token) : null,
-          new Date(credentials.expiry_date || Date.now() + 3500000),
-          id,
-          userId,
-        ],
-      );
-      return credentials.access_token;
-    } catch (error) {
-      const reason = (error as { response?: { data?: { error?: string } } })
-        .response?.data?.error;
-      if (reason === "invalid_grant")
         throw new AppError(
-          "google_revoked",
-          "Google authorization expired or was revoked. Reconnect your account.",
+          "reconnect_required",
+          "The Google connection changed. Retry from the dashboard.",
           403,
         );
+      tx.update(ref("app_connections", id), {
+        access_token: seal(credentials.access_token!),
+        refresh_token: credentials.refresh_token
+          ? seal(credentials.refresh_token)
+          : row.refresh_token,
+        expires_at: new Date(credentials.expiry_date || Date.now() + 3500000),
+        last_validated_at: new Date(),
+      });
+    });
+    return credentials.access_token;
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    if (
+      (error as { response?: { data?: { error?: string } } }).response?.data
+        ?.error === "invalid_grant"
+    )
       throw new AppError(
-        "upstream_unavailable",
-        "Google token refresh is temporarily unavailable. Retry later.",
-        503,
+        "google_revoked",
+        "Google authorization expired or was revoked. Reconnect your account.",
+        403,
       );
-    }
-  });
+    throw new AppError(
+      "upstream_unavailable",
+      "Google token refresh is temporarily unavailable. Retry later.",
+      503,
+    );
+  }
 }
 export type GoogleResult = {
   items?: Record<string, any>[];

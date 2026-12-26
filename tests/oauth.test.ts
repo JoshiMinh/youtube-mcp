@@ -1,12 +1,7 @@
-import { PGlite } from "@electric-sql/pglite";
+import { store } from "../src/server/store";
 import { beforeAll, afterAll, it, expect, vi } from "vitest";
-import { getMigrations } from "better-auth/db/migration";
-import { readFile } from "node:fs/promises";
+
 import { createHash } from "node:crypto";
-const { state } = vi.hoisted(() => ({
-  state: { pool: null as any, pg: null as any },
-}));
-vi.mock("../src/server/db", () => ({ db: () => state.pool, owned:async(userId:string,fn:any)=>{await state.pool.query("SELECT set_config('app.user_id',$1,false)",[userId]);return fn(state.pool);} }));
 import { auth, mcpIdentity } from "../src/server/auth";
 import { POST } from "../src/app/mcp/route";
 let cookie = "",
@@ -26,27 +21,11 @@ beforeAll(async () => {
   process.env.PILOT_EMAILS = "pilot@example.com";
   process.env.TOKEN_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString("base64");
   process.env.OPERATOR_EMAIL = "operator@example.com";
-  process.env.DATABASE_URL = "postgresql://localhost/test-only";
-  state.pg = new PGlite();
-  const client = {
-    query: async (sql: any, args?: unknown[]) => {
-      const text = typeof sql === "string" ? sql : sql.text;
-      const r = await state.pg.query(text, args || sql.values);
-      return {
-        ...r,
-        rowCount: /^\s*(select|with)/i.test(text)
-          ? r.rows.length
-          : (r.affectedRows ?? r.rows.length),
-      };
-    },
-    release: () => {},
-    on: () => {},
-  };
-  state.pool = { ...client, connect: async () => client, end: async () => {} };
-  const migration = await getMigrations(auth().options);
-  await migration.runMigrations();
-  for (const file of ["001_application.sql", "002_maintenance.sql"])
-    await state.pg.exec(await readFile(`db/migrations/${file}`, "utf8"));
+  if (!process.env.FIRESTORE_EMULATOR_HOST)
+    throw new Error("Firestore emulator required");
+  process.env.FIREBASE_PROJECT_ID = "demo-youtube-mcp-oauth";
+  for (const collection of await store().listCollections())
+    await store().recursiveDelete(collection);
   const context = await auth().$context;
   const user = await context.internalAdapter.createUser(
     { name: "Pilot", email: "pilot@example.com", emailVerified: true },
@@ -61,7 +40,9 @@ beforeAll(async () => {
   );
   cookie = `better-auth.session_token=${encodeURIComponent(`${session!.token}.${sig}`)}`;
 });
-afterAll(async () => state.pg?.close());
+afterAll(async () => {
+  await store().terminate();
+});
 it("publishes accurate OAuth discovery and requires S256", async () => {
   const r = await auth().handler(
     new Request(`${origin}/api/auth/.well-known/oauth-authorization-server`),
@@ -190,18 +171,41 @@ it("rejects replaying an authorization code", async () => {
 });
 it("serves stateless MCP initialization, discovery, and a read tool", async () => {
   for (const [method, params] of [
-    ["initialize", {protocolVersion:"2025-03-26", capabilities:{}, clientInfo:{name:"integration-test",version:"1"}}],
+    [
+      "initialize",
+      {
+        protocolVersion: "2025-03-26",
+        capabilities: {},
+        clientInfo: { name: "integration-test", version: "1" },
+      },
+    ],
     ["tools/list", {}],
-    ["tools/call", {name:"youtube_get_connection_status",arguments:{}}]
+    ["tools/call", { name: "youtube_get_connection_status", arguments: {} }],
   ] as const) {
-    const response=await POST(new Request(`${origin}/mcp`, {method:"POST",headers:{Authorization:`Bearer ${accessToken}`,"Content-Type":"application/json",Accept:"application/json, text/event-stream"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params})}));
-    const result=await response.json();expect(response.status,JSON.stringify(result)).toBe(200);expect(result.error).toBeUndefined();
-    if(method==="tools/list") expect(result.result.tools.length).toBeGreaterThanOrEqual(30);
-    if(method==="tools/call") expect(result.result.isError,JSON.stringify(result)).not.toBe(true);
+    const response = await POST(
+      new Request(`${origin}/mcp`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+          Accept: "application/json, text/event-stream",
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      }),
+    );
+    const result = await response.json();
+    expect(response.status, JSON.stringify(result)).toBe(200);
+    expect(result.error).toBeUndefined();
+    if (method === "tools/list")
+      expect(result.result.tools.length).toBeGreaterThanOrEqual(30);
+    if (method === "tools/call")
+      expect(result.result.isError, JSON.stringify(result)).not.toBe(true);
   }
 });
 it("observes removed consent immediately", async () => {
-  await state.pg.query('DELETE FROM "oauthConsent"');
+  await (
+    await auth().$context
+  ).adapter.deleteMany({ model: "oauthConsent", where: [] });
   await expect(
     mcpIdentity(
       new Request(`${origin}/mcp`, {

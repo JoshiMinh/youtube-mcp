@@ -3,6 +3,9 @@ node_modules/
 .vercel/
 .env*
 !.env.example
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
 coverage/
 test-results/
 playwright-report/

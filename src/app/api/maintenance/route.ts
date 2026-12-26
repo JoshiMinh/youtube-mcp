@@ -1,4 +1,4 @@
-import { db, owned } from "@/server/db";
+import { list, remove, removeWhere, ref } from "@/server/store";
 import { safeEqual } from "@/server/security";
 import { flushRevocations, disconnect } from "@/server/accounts";
 import { accessToken } from "@/server/youtube";
@@ -8,34 +8,39 @@ export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (
     !secret ||
-    !safeEqual(request.headers.get("authorization") || "", `Bearer ${secret}`)
+    !safeEqual(request.headers.get("authorization") || "", "Bearer " + secret)
   )
     return Response.json({ error: "unauthorized" }, { status: 401 });
   try {
     await flushRevocations();
-    await db().query("DELETE FROM google_states WHERE expires_at<now()");
-    await db().query(
-      "DELETE FROM operations WHERE expires_at<now()-interval '7 days'",
-    );
-    await db().query(
-      "UPDATE operations SET status='expired',snapshot=NULL WHERE expires_at<now() AND status IN ('pending','approved')",
-    );
-    await db().query(
-      "DELETE FROM direct_requests WHERE created_at<now()-interval '7 days'",
-    );
-    await db().query(
-      "DELETE FROM api_usage_events WHERE created_at<now()-interval '30 days'",
-    );
-    await db().query(
-      "DELETE FROM audit_events WHERE created_at<now()-interval '30 days'",
-    );
-    await db().query("DELETE FROM quota_buckets WHERE day<current_date-31");
-    const connections = (
-      await db().query(
-        "SELECT id,user_id FROM google_connections WHERE last_validated_at<now()-interval '1 day' LIMIT 100",
-      )
-    ).rows;
-    for (const c of connections) {
+    const now = new Date();
+    await removeWhere("app_google_states", [["expires_at", "<", now]]);
+    for (const op of await list(
+      "app_operations",
+      [["created_at", "<", new Date(Date.now() - 6 * 86400000)]],
+      400,
+    )) {
+      await removeWhere("app_job_steps", [["job_id", "==", op.id]]);
+      await remove("app_jobs", op.id);
+      await remove("app_operations", op.id);
+    }
+    await removeWhere("app_direct_requests", [
+      ["created_at", "<", new Date(Date.now() - 7 * 86400000)],
+    ]);
+    await removeWhere("app_usage", [
+      ["created_at", "<", new Date(Date.now() - 30 * 86400000)],
+    ]);
+    await removeWhere("app_quota", [
+      ["created_at", "<", new Date(Date.now() - 31 * 86400000)],
+    ]);
+    await removeWhere("app_request_limits", [
+      ["minute", "<", Math.floor(Date.now() / 60000) - 120],
+    ]);
+    for (const c of await list(
+      "app_connections",
+      [["last_validated_at", "<", new Date(Date.now() - 86400000)]],
+      50,
+    )) {
       try {
         await accessToken(c.user_id, c.id);
       } catch (error) {
@@ -43,16 +48,13 @@ export async function GET(request: Request) {
           await disconnect(c.user_id, c.id);
       }
     }
-    await db().query(
-      "INSERT INTO maintenance_state(id,last_success_at) VALUES('daily',now()) ON CONFLICT(id) DO UPDATE SET last_success_at=now()",
-    );
+    await ref("app_maintenance", "daily").set({ last_success_at: now });
     return Response.json({ ok: true });
   } catch {
     return Response.json(
       {
         error: "maintenance_failed",
-        message:
-          "Inspect database connectivity and revocation tasks. No secrets were logged.",
+        message: "Inspect Firestore connectivity and pending revocation tasks.",
       },
       { status: 503 },
     );

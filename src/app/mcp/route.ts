@@ -4,6 +4,7 @@ import { tools, executeTool } from "@/server/tools";
 import { mcpIdentity } from "@/server/auth";
 import { appUrl, configured } from "@/server/config";
 import { AppError, publicError } from "@/server/errors";
+import { requestLimit, limitedBody } from "@/server/request-limits";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 export async function POST(request: Request) {
@@ -22,6 +23,12 @@ export async function POST(request: Request) {
     return Response.json({ error: "request_too_large" }, { status: 413 });
   try {
     const identity = await mcpIdentity(request);
+    await requestLimit(identity.userId);
+    const boundedRequest = new Request(request.url, {
+      method: "POST",
+      headers: request.headers,
+      body: await limitedBody(request),
+    });
     const server = new McpServer(
       { name: "youtube-mcp", version: "0.1.0" },
       {
@@ -49,10 +56,14 @@ export async function POST(request: Request) {
         async (args: Record<string, unknown>) => {
           try {
             const result = await executeTool(tool.name, args, identity);
+            const text = JSON.stringify(result);
+            if (text.length > 120000)
+              throw new AppError(
+                "result_too_large",
+                "Reduce maxResults or split IDs into smaller batches. Review large operation previews in the dashboard.",
+              );
             return {
-              content: [
-                { type: "text" as const, text: JSON.stringify(result) },
-              ],
+              content: [{ type: "text" as const, text }],
             };
           } catch (error) {
             return {
@@ -72,7 +83,7 @@ export async function POST(request: Request) {
       enableJsonResponse: true,
     });
     await server.connect(transport);
-    const response = await transport.handleRequest(request);
+    const response = await transport.handleRequest(boundedRequest);
     // JSON responses are fully buffered; no SSE lifecycle or process state persists.
     const body = await response.text();
     await server.close();

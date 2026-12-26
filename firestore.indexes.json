@@ -1,0 +1,95 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "app_connections",
+      "fieldPath": "access_token",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "app_connections",
+      "fieldPath": "refresh_token",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "app_operations",
+      "fieldPath": "parameters",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "app_operations",
+      "fieldPath": "snapshot",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "app_operations",
+      "fieldPath": "steps",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "app_jobs",
+      "fieldPath": "result",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "app_jobs",
+      "fieldPath": "results",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "app_jobs",
+      "fieldPath": "expectedSnapshots",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "app_jobs",
+      "fieldPath": "lease_token",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "app_job_steps",
+      "fieldPath": "result",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "app_direct_requests",
+      "fieldPath": "result",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "app_revocations",
+      "fieldPath": "token",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "account",
+      "fieldPath": "accessToken",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "account",
+      "fieldPath": "refreshToken",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "account",
+      "fieldPath": "idToken",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "oauthRefreshToken",
+      "fieldPath": "token",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "oauthAccessToken",
+      "fieldPath": "token",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "jwks",
+      "fieldPath": "privateKey",
+      "indexes": []
+    }
+  ]
+}

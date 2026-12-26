@@ -1,6 +1,6 @@
 import { randomBytes, createHash } from "node:crypto";
 import { auth, sessionIdentity } from "@/server/auth";
-import { db } from "@/server/db";
+import { create } from "@/server/store";
 import { googleClient } from "@/server/youtube";
 import { appUrl } from "@/server/config";
 import { digest, seal, sameOrigin } from "@/server/security";
@@ -18,9 +18,14 @@ export async function POST(request: Request) {
       scope.push("https://www.googleapis.com/auth/yt-analytics.readonly");
     const state = randomBytes(32).toString("base64url"),
       verifier = randomBytes(48).toString("base64url");
-    await db().query(
-      "INSERT INTO google_states(state_hash,user_id,verifier,expires_at) VALUES($1,$2,$3,now()+interval '10 minutes')",
-      [digest(state), identity.userId, seal(verifier)],
+    await create(
+      "app_google_states",
+      {
+        user_id: identity.userId,
+        verifier: seal(verifier),
+        expires_at: new Date(Date.now() + 600000),
+      },
+      digest(state),
     );
     const url = googleClient().generateAuthUrl({
       access_type: "offline",

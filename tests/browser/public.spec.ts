@@ -4,6 +4,11 @@ test("landing connects to honest setup dashboard", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Your YouTube.",
   );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
   await page.getByRole("link", { name: "Open dashboard" }).click();
   await expect(
     page.getByRole("heading", { name: "A little more in sync." }),

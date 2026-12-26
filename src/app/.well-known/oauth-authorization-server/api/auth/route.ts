@@ -3,5 +3,7 @@ import { auth } from "@/server/auth";
 import { configured } from "@/server/config";
 export const GET = (request: Request) =>
   configured()
-    ? oauthProviderAuthServerMetadata(auth())(request)
+    ? oauthProviderAuthServerMetadata(auth(), {
+        headers: { "Access-Control-Allow-Origin": "*" },
+      })(request)
     : Response.json({ error: "setup_required" }, { status: 503 });
