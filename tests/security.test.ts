@@ -1,5 +1,13 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { seal, unseal, sameOrigin, digest } from "../src/server/security";
+import { makeSignature } from "better-auth/crypto";
+import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
+import {
+  seal,
+  unseal,
+  sameOrigin,
+  digest,
+  toQuery,
+} from "../src/server/security";
 import {
   pinnedLookup,
   publicAddress,
@@ -73,6 +81,27 @@ describe("request and metadata boundaries", () => {
       [[{ address: "8.8.8.8", family: 4 }], undefined],
       ["8.8.8.8", 4],
     ]);
+  });
+  it("keeps a signed consent request valid through page search params", async () => {
+    // Already in the canonical (name, then value) order that gets signed.
+    const request = new URLSearchParams([
+      ["ba_param", "ba_param"],
+      ["ba_param", "client_id"],
+      ["ba_param", "exp"],
+      ["client_id", "client"],
+      ["exp", String(Math.floor(Date.now() / 1000) + 600)],
+    ]);
+    const signature = await makeSignature(request.toString(), "test-secret");
+    // What Next.js hands a page: repeated names become arrays.
+    const page = {
+      ba_param: request.getAll("ba_param"),
+      client_id: "client",
+      exp: request.get("exp")!,
+      sig: signature,
+    };
+    expect(
+      await verifyOAuthQueryParams(toQuery(page).toString(), "test-secret"),
+    ).toBe(true);
   });
   it("rejects metadata URLs with insecure schemes or credentials", async () => {
     await expect(

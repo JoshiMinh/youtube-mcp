@@ -32,7 +32,7 @@ const config: NextConfig = {
             // `next dev` evaluates strings for fast refresh; production does not.
             value: `default-src 'self'; script-src 'self' 'unsafe-inline'${
               process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""
-            }; style-src 'self' 'unsafe-inline'; img-src 'self' https://i.ytimg.com https://yt3.ggpht.com data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://accounts.google.com`,
+            }; style-src 'self' 'unsafe-inline'; img-src 'self' https://i.ytimg.com https://yt3.ggpht.com https://lh3.googleusercontent.com data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://accounts.google.com`,
           },
         ],
       },

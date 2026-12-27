@@ -2,6 +2,7 @@ import { AuthForm } from "@/components/AuthForm";
 import { PageHeading } from "@/components/Shell";
 import { auth } from "@/server/auth";
 import { configured } from "@/server/config";
+import { toQuery, type SearchParams } from "@/server/security";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
@@ -10,16 +11,10 @@ export const dynamic = "force-dynamic";
 export default async function Consent({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const raw = await searchParams;
-  const signed =
-    raw.oauth_query ||
-    new URLSearchParams(
-      Object.entries(raw).filter(
-        (entry): entry is [string, string] => typeof entry[1] === "string",
-      ),
-    ).toString();
+  const all = toQuery(await searchParams);
+  const signed = all.get("oauth_query") || all.toString();
   if (
     !configured() ||
     !(await verifyOAuthQueryParams(signed, process.env.BETTER_AUTH_SECRET!))

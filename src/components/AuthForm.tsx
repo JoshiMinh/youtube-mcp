@@ -1,10 +1,8 @@
 "use client";
-import { createAuthClient } from "better-auth/react";
-import { oauthProviderClient } from "@better-auth/oauth-provider/client";
 import { useState } from "react";
 import { Icon } from "./Icon";
 import { Logo } from "./Logo";
-const client = createAuthClient({ plugins: [oauthProviderClient()] });
+import { authClient } from "./auth-client";
 export function AuthForm({
   enabled,
   consent = false,
@@ -19,10 +17,10 @@ export function AuthForm({
     setError("");
     try {
       if (consent) {
-        const r = await client.oauth2.consent({ accept: allow });
+        const r = await authClient.oauth2.consent({ accept: allow });
         if (r.error) throw new Error(r.error.message);
       } else {
-        const r = await client.signIn.social({
+        const r = await authClient.signIn.social({
           provider: "google",
           callbackURL: "/dashboard",
         });

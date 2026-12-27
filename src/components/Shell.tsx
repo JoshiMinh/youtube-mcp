@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Navigation } from "./Navigation";
 import { Icon, type IconName } from "./Icon";
 import { Logo } from "./Logo";
+import { Account } from "./Account";
 export function Brand() {
   return (
     <Link href="/" className="brand" aria-label="YouTube MCP home">
@@ -17,16 +18,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className="app-shell">
       <header className="masthead">
         <Brand />
-        <span className="masthead-actions">
-          <span className="tag">Invited pilot</span>
-          <Link
-            href="/dashboard"
-            className="avatar"
-            aria-label="Account dashboard"
-          >
-            YT
-          </Link>
-        </span>
+        <Account />
       </header>
       <aside className="sidebar">
         <Navigation />

@@ -259,11 +259,6 @@ small,
 .masthead-nav a:hover {
   background: var(--surface-soft);
 }
-.masthead-actions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
 .avatar {
   display: grid;
   place-items: center;
@@ -272,7 +267,10 @@ small,
   border-radius: 50%;
   font-size: 12px;
   font-weight: 700;
-  background: #7b1fa2;
+  background: var(--surface-soft);
+}
+.avatar img {
+  border-radius: 50%;
 }
 
 /* Workspace shell: YouTube's side guide. */

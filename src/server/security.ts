@@ -45,6 +45,16 @@ export function safeEqual(a: string, b: string) {
     y = Buffer.from(b);
   return x.length === y.length && timingSafeEqual(x, y);
 }
+export type SearchParams = Record<string, string | string[] | undefined>;
+// A page's search params back as a query. Signed OAuth requests repeat some
+// names, and dropping a repeat breaks the signature.
+export function toQuery(params: SearchParams) {
+  return new URLSearchParams(
+    Object.entries(params).flatMap(([name, value]) =>
+      [value ?? []].flat().map((item) => [name, item]),
+    ),
+  );
+}
 export function sameOrigin(request: Request) {
   if (request.headers.get("origin") !== appUrl())
     throw new AppError(
