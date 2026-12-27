@@ -47,7 +47,8 @@ export async function accessToken(userId: string, id: string) {
       403,
     );
   const client = googleClient();
-  client.setCredentials({ refresh_token: unseal(row.refresh_token) });
+  const refreshToken = unseal(row.refresh_token);
+  client.setCredentials({ refresh_token: refreshToken });
   try {
     const { credentials } = await client.refreshAccessToken();
     if (!credentials.access_token) throw new Error("Missing token");
@@ -62,10 +63,15 @@ export async function accessToken(userId: string, id: string) {
           "The Google connection changed. Retry from the dashboard.",
           403,
         );
+      // The library hands the same refresh token back. Re-sealing it would
+      // change the stored value and fail every renewal running alongside.
+      const rotated =
+        credentials.refresh_token &&
+        credentials.refresh_token !== refreshToken;
       tx.update(ref("app_connections", id), {
         access_token: seal(credentials.access_token!),
-        refresh_token: credentials.refresh_token
-          ? seal(credentials.refresh_token)
+        refresh_token: rotated
+          ? seal(credentials.refresh_token!)
           : row.refresh_token,
         expires_at: new Date(credentials.expiry_date || Date.now() + 3500000),
         last_validated_at: new Date(),
