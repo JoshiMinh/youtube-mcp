@@ -1,6 +1,10 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { seal, unseal, sameOrigin, digest } from "../src/server/security";
-import { publicAddress, safeMetadataFetch } from "../src/server/metadata-fetch";
+import {
+  pinnedLookup,
+  publicAddress,
+  safeMetadataFetch,
+} from "../src/server/metadata-fetch";
 import { quotaDay } from "../src/server/quota";
 import { expectedSnapshots } from "../src/server/jobs";
 import { tools, executeTool } from "../src/server/tools";
@@ -58,6 +62,18 @@ describe("request and metadata boundaries", () => {
     expect(publicAddress(ip)).toBe(false),
   );
   it("allows public IPv4", () => expect(publicAddress("8.8.8.8")).toBe(true));
+  it("answers both forms of Node's lookup with the pinned address", () => {
+    const answers: unknown[] = [];
+    const lookup = pinnedLookup("8.8.8.8");
+    for (const all of [true, false])
+      lookup("example.com", { all }, (_error, address, family) =>
+        answers.push([address, family]),
+      );
+    expect(answers).toEqual([
+      [[{ address: "8.8.8.8", family: 4 }], undefined],
+      ["8.8.8.8", 4],
+    ]);
+  });
   it("rejects metadata URLs with insecure schemes or credentials", async () => {
     await expect(
       safeMetadataFetch("http://example.com/meta"),

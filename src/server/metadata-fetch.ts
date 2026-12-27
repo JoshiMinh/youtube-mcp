@@ -1,6 +1,6 @@
 import https from "node:https";
 import { lookup } from "node:dns/promises";
-import { isIP } from "node:net";
+import { isIP, type LookupFunction } from "node:net";
 // CIMD only. Resolve once and pin the validated address; never follow redirects.
 export function publicAddress(ip: string) {
   if (isIP(ip) !== 4) return false; // Fail closed on IPv6 rather than incompletely classifying special-use ranges.
@@ -24,6 +24,14 @@ export function publicAddress(ip: string) {
     (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) ||
     (a === 203 && b === 0 && c === 113)
   );
+}
+// A `lookup` that always answers with the address already validated. Node asks
+// for a list when it races address families, and for one address otherwise.
+export function pinnedLookup(address: string): LookupFunction {
+  return (_hostname, options, callback) =>
+    options.all
+      ? callback(null, [{ address, family: 4 }])
+      : callback(null, address, 4);
 }
 export async function safeMetadataFetch(
   input: RequestInfo | URL,
@@ -49,7 +57,7 @@ export async function safeMetadataFetch(
           accept: "application/json",
           ...Object.fromEntries(new Headers(init?.headers).entries()),
         },
-        lookup: (_hostname, _options, cb) => cb(null, addresses[0].address, 4),
+        lookup: pinnedLookup(addresses[0].address),
         timeout: 5000,
       },
       (res) => {
