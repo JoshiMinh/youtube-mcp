@@ -36,8 +36,9 @@ export async function connection(
     );
   return row as Connection;
 }
-export async function accessToken(userId: string, id: string) {
-  const row = await connection(userId, id);
+// Takes the row the caller has already checked, so one call reads it once.
+export async function accessToken(userId: string, row: Connection) {
+  const { id } = row;
   if (new Date(row.expires_at).getTime() > Date.now() + 60000)
     return unseal(row.access_token);
   if (!row.refresh_token)
@@ -66,8 +67,7 @@ export async function accessToken(userId: string, id: string) {
       // The library hands the same refresh token back. Re-sealing it would
       // change the stored value and fail every renewal running alongside.
       const rotated =
-        credentials.refresh_token &&
-        credentials.refresh_token !== refreshToken;
+        credentials.refresh_token && credentials.refresh_token !== refreshToken;
       tx.update(ref("app_connections", id), {
         access_token: seal(credentials.access_token!),
         refresh_token: rotated
@@ -142,7 +142,7 @@ export async function youtube(
         `Reconnect Google with ${capability} permission.`,
         403,
       );
-    token = await accessToken(userId, connectionId);
+    token = await accessToken(userId, conn);
   } else if (method !== "GET" || analytics || !process.env.GOOGLE_API_KEY)
     throw new AppError(
       "connection_required",

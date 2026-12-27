@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from "vitest";
 import { OAuth2Client } from "google-auth-library";
 import { seal, unseal } from "../src/server/security";
-import { accessToken } from "../src/server/youtube";
+import { accessToken, type Connection } from "../src/server/youtube";
 
 const row: Record<string, any> = {};
 vi.mock("../src/server/store", () => {
@@ -31,6 +31,7 @@ beforeAll(() => {
 describe("Google token renewal", () => {
   it("lets parallel calls renew an expired token", async () => {
     Object.assign(row, {
+      id: "id",
       status: "active",
       access_token: seal("old"),
       refresh_token: seal("refresh"),
@@ -43,7 +44,9 @@ describe("Google token renewal", () => {
       }),
     );
     await expect(
-      Promise.all([accessToken("user", "id"), accessToken("user", "id")]),
+      Promise.all(
+        [1, 2].map(() => accessToken("user", { ...row } as Connection)),
+      ),
     ).resolves.toEqual(["new", "new"]);
     expect(unseal(row.refresh_token)).toBe("refresh");
   });

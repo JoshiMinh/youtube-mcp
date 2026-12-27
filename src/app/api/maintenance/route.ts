@@ -5,7 +5,7 @@ import {
   disconnect,
   deleteOperation,
 } from "@/server/accounts";
-import { accessToken } from "@/server/youtube";
+import { accessToken, connection } from "@/server/youtube";
 import { AppError } from "@/server/errors";
 export const maxDuration = 60;
 export async function GET(request: Request) {
@@ -43,7 +43,7 @@ export async function GET(request: Request) {
       50,
     )) {
       try {
-        await accessToken(c.user_id, c.id);
+        await accessToken(c.user_id, await connection(c.user_id, c.id));
       } catch (error) {
         if (error instanceof AppError && error.code === "google_revoked")
           await disconnect(c.user_id, c.id);

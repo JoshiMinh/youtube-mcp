@@ -3,6 +3,7 @@ import { youtube, playlistItems, connection } from "./youtube";
 import { digest } from "./security";
 import { AppError } from "./errors";
 import { appUrl } from "./config";
+import { send, remove, video } from "./steps";
 export type Step = {
   path: string;
   method: "POST" | "PUT" | "DELETE";
@@ -202,15 +203,10 @@ export async function planPlaylist(
   if (input.action === "deduplicate") {
     const seen = new Set<string>();
     for (const item of original) {
-      const video = item.contentDetails?.videoId;
-      if (!video) continue;
-      if (seen.has(video))
-        steps.push({
-          path: "playlistItems",
-          method: "DELETE",
-          params: { id: item.id },
-        });
-      seen.add(video);
+      const videoId = item.contentDetails?.videoId;
+      if (!videoId) continue;
+      if (seen.has(videoId)) steps.push(remove("playlistItems", item.id));
+      seen.add(videoId);
     }
   } else if (input.action === "sort") {
     const field = input.order || "title";
@@ -227,22 +223,16 @@ export async function planPlaylist(
           "unavailable_item",
           "Remove unavailable videos before sorting this playlist.",
         );
-      steps.push({
-        path: "playlistItems",
-        method: "PUT",
-        params: { part: "snippet" },
-        body: {
+      steps.push(
+        send("PUT", "playlistItems", {
           id: item.id,
           snippet: {
             playlistId: input.playlistId,
             position: i,
-            resourceId: {
-              kind: "youtube#video",
-              videoId: item.contentDetails.videoId,
-            },
+            resourceId: video(item.contentDetails.videoId),
           },
-        },
-      });
+        }),
+      );
     }
   } else if (input.action === "merge") {
     // Preserve every source and write a new private playlist.
@@ -261,27 +251,23 @@ export async function planPlaylist(
         if (item.contentDetails?.videoId)
           videos.add(item.contentDetails.videoId);
     }
-    steps.push({
-      path: "playlists",
-      method: "POST",
-      params: { part: "snippet,status" },
-      body: {
-        snippet: { title: input.title || "Merged playlist" },
-        status: { privacyStatus: "private" },
-      },
-    });
-    for (const videoId of videos)
-      steps.push({
-        path: "playlistItems",
-        method: "POST",
-        params: { part: "snippet" },
-        body: {
-          snippet: {
-            playlistId: "$newPlaylist",
-            resourceId: { kind: "youtube#video", videoId },
-          },
+    steps.push(
+      send(
+        "POST",
+        "playlists",
+        {
+          snippet: { title: input.title || "Merged playlist" },
+          status: { privacyStatus: "private" },
         },
-      });
+        "snippet,status",
+      ),
+    );
+    for (const videoId of videos)
+      steps.push(
+        send("POST", "playlistItems", {
+          snippet: { playlistId: "$newPlaylist", resourceId: video(videoId) },
+        }),
+      );
   } else
     throw new AppError("invalid_action", "Choose sort, merge, or deduplicate.");
   if (steps.length > 2000)
