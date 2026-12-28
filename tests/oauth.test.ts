@@ -68,6 +68,9 @@ it("registers a public MCP client", async () => {
   );
   const data = await r.json();
   expect(r.status, JSON.stringify(data)).toBeLessThan(300);
+  expect(data.scope?.split(" ")).toEqual(
+    expect.arrayContaining(["openid", "profile", "email", "youtube:read"]),
+  );
   clientId = data.client_id;
   expect(clientId).toBeTruthy();
 });

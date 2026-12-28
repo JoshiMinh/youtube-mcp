@@ -27,6 +27,7 @@ export async function invited(email: string) {
   );
 }
 function createAuth() {
+  const oauthScopes = ["openid", "profile", "email", "offline_access", ...scopes];
   return betterAuth({
     appName: "YouTube MCP",
     baseURL: appUrl(),
@@ -66,7 +67,7 @@ function createAuth() {
       oauthProvider({
         loginPage: "/sign-in",
         consentPage: "/consent",
-        scopes: ["openid", "profile", "email", "offline_access", ...scopes],
+        scopes: oauthScopes,
         resources: [
           {
             identifier: `${appUrl()}/mcp`,
@@ -77,11 +78,7 @@ function createAuth() {
         clientRegistrationDefaultResources: [`${appUrl()}/mcp`],
         allowDynamicClientRegistration: true,
         allowUnauthenticatedClientRegistration: true,
-        clientRegistrationDefaultScopes: [
-          "openid",
-          "offline_access",
-          ...scopes,
-        ],
+        clientRegistrationDefaultScopes: oauthScopes,
         grantTypes: ["authorization_code", "refresh_token"],
         rateLimit: {
           register: { window: 60, max: 5 },

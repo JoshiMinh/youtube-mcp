@@ -33,13 +33,22 @@ Add this endpoint to your assistant as a Streamable HTTP server with OAuth:
 https://youtube-mcp-joshiminh.vercel.app/mcp
 ```
 
-For Claude Code:
+### ChatGPT
+
+1. Open [ChatGPT Plugins](https://chatgpt.com/plugins), select **Add**, then select **Add custom MCP server**.
+2. Enter the endpoint above as the **Server URL** and select **OAuth**. Use the discovered Client Identifier Metadata Document (CIMD) option if offered.
+3. Create the plugin, sign in with an invited Google account, and approve the connection. If needed, connect your YouTube channel from the [YouTube MCP dashboard](https://youtube-mcp-joshiminh.vercel.app/dashboard).
+4. Open the plugin in chat and ask it to show your playlists. Playlist deletion requires a separate approval in the YouTube MCP dashboard.
+
+See [OpenAI's custom MCP server guide](https://developers.openai.com/api/docs/guides/custom-mcp-server) for ChatGPT setup and account requirements.
+
+### Claude Code
 
 ```sh
 claude mcp add --transport http youtube https://youtube-mcp-joshiminh.vercel.app/mcp
 ```
 
-Sign in with Google when asked, then try "Show me my playlists". The hosted site is a pilot for invited accounts; to use your own, self-host it.
+Sign in with Google when asked, then try "Show me my playlists". The hosted site is a pilot for invited accounts. To run your own instance, follow the self-hosting guide below.
 
 ## Self-host
 
