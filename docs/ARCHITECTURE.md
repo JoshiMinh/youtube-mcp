@@ -70,7 +70,7 @@ Mutation tools:
 Organization and execution tools:
 
 - youtube_plan_playlist_changes: sort by supported metadata, merge, deduplicate by video or song, or remove unavailable items. Return a preview, estimated cost, operation ID, and approval URL.
-- youtube_edit_playlist, youtube_transfer_playlist_items, and youtube_restore_playlist: explicit edits, copying and syncing between playlists, and rollback to a backup. All preview first. Analysis, export, backup, and music tools are listed in [tools.md](tools.md).
+- youtube_edit_playlist, youtube_transfer_playlist_items, and youtube_restore_playlist: explicit edits, copying and syncing between playlists, and rollback to a backup. All preview first. Analysis, export, backup, and music tools are listed in [TOOLS.md](TOOLS.md).
 - youtube_get_operation: retrieve current preview/approval state.
 - youtube_start_operation: start only an owned, unexpired, approved operation.
 - youtube_get_job, youtube_resume_job, and youtube_cancel_job: inspect or control durable work. Cancellation stops future steps and preserves the report of completed changes.
@@ -146,7 +146,6 @@ youtube-mcp/
   .github/workflows/
   .env.example            variable names and dummy values only
   README.md
-  SECURITY.md
   CONTRIBUTING.md
   LICENSE                 proposed MIT license
   vercel.json
@@ -170,3 +169,22 @@ The provider, dependencies, tool contracts, quota defaults, MIT license, report 
 During setup, inspect authorized GitHub/Vercel connections and choose available project identifiers. Collect any missing Google project configuration, operator contact, and exact production callbacks then. Use the Vercel-provided domain initially to avoid a domain purchase. Never ask for secrets in chat; enter them through server environment management.
 
 No project implementation has begun. Approval to implement this plan authorizes work within these boundaries; paid upgrades and directory publication are not included.
+
+# Security boundaries
+
+- The app issues connector OAuth tokens; Google tokens stay server-side.
+- Each request requires a current invitation, valid app grant, and required scope.
+- Connection/operation/job IDs never replace owner authorization.
+- Sensitive actions require immutable dashboard approvals.
+- Quotas use Firestore transactions, not process memory.
+- CIMD fetching pins an approved public IPv4 address, refuses redirects, limits body size, and times out. IPv6-only metadata is intentionally rejected pending complete address classification.
+- Google tokens use authenticated encryption; never rotate or discard the encryption key without migrating stored tokens or requiring reconnection.
+- A lost external-write response is uncertain. Do not blindly retry.
+
+Firestore client rules deny all direct access. The server uses a dedicated Cloud Datastore User identity and explicit ownership predicates; Admin SDK bypasses Security Rules. Firestore transactions enforce quota, approval, lease, and idempotency state. Test the rules and application authorization separately.
+
+App access tokens expire after 15 minutes. Removing app consent through this dashboard invalidates them immediately because MCP requests check live consent; the authorization provider’s token-only revocation can leave an already-issued JWT valid until expiry. Disconnecting Google removes related consents and stops tool execution.
+
+Before a public production launch, complete independent security review, Google verification, real multi-user/client acceptance checks, alerting for failed cleanup, and a dependency/secret audit. Secrets must never enter logs or source control.
+
+Dependency audit at the Firebase migration found no high/critical advisories; seven moderate advisories remain in development-only Firebase CLI dependencies. Do not use the CLI as a production request handler. Recheck advisories before release.

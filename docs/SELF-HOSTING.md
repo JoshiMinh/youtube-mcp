@@ -51,4 +51,4 @@ Google Testing can require reconnection after seven days. Verification and direc
 
 Use `pnpm build` then `pnpm start`, a stable HTTPS reverse proxy, and a daily scheduler calling `/api/maintenance` with `Authorization: Bearer CRON_SECRET`. Configure your origin, Google callbacks and OAuth metadata consistently. Keep credentials in a secret manager and use separate development/production projects.
 
-Complete [acceptance checks](acceptance.md) before calling an instance ready. Review Google policies and Vercel Hobby eligibility for your use case. This repository never authorizes a paid upgrade.
+Complete [acceptance checks](ACCEPTANCE.md) before calling an instance ready. Review Google policies and Vercel Hobby eligibility for your use case. This repository never authorizes a paid upgrade.

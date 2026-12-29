@@ -75,11 +75,24 @@ https://youtube-mcp-joshiminh.vercel.app/mcp
 
 <br>
 
+<h2 align="center" id="security">Security</h2>
+
 <p align="center">
-  <a href="docs/self-hosting.md">Self-hosting</a> ·
-  <a href="docs/tools.md">Playlists and music</a> ·
+  Your Google tokens are encrypted and stay on the server. Bulk changes and deletions wait for your approval, and you can disconnect and delete your data at any time.
+</p>
+
+<p align="center">
+  Found a vulnerability? Please report it through <a href="https://github.com/JoshiMinh/youtube-mcp/security/advisories/new">GitHub’s private reporting</a>, not a public issue,<br>
+  and never post credentials, private account data or unredacted logs. For a data incident, contact the operator of the instance you use.
+</p>
+
+<br>
+
+<p align="center">
+  <a href="docs/SELF-HOSTING.md">Self-hosting</a> ·
+  <a href="docs/TOOLS.md">Playlists and music</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
-  <a href="SECURITY.md">Security</a> ·
+  <a href="#security">Security</a> ·
   <a href="https://youtube-mcp-joshiminh.vercel.app/privacy">Privacy</a>
 </p>
 
