@@ -1,18 +1,12 @@
-// The signed-in account page, given its data: what happens on the left,
-// what you look up on the right.
+// The signed-in account page, given its data: what needs doing in the middle,
+// section links and today's allowance on the side.
 import { ConnectionGuide } from "@/components/ConnectionGuide";
-import { Activity, Stats } from "./Overview";
+import { Activity } from "./Overview";
 import { Credentials } from "./Credentials";
 import { Usage } from "./Usage";
+import { toTasks } from "./tasks";
 import type { activity, connections } from "@/server/dashboard";
 import type { usage } from "@/server/quota";
-
-const sections = [
-  ["overview", "Overview"],
-  ["credentials", "Credentials"],
-  ["connect", "Connect"],
-  ["usage", "Usage"],
-];
 
 export function AccountView({
   accounts,
@@ -25,26 +19,29 @@ export function AccountView({
   counts: Awaited<ReturnType<typeof usage>>;
   origin: string;
 }) {
+  const tasks = toTasks(recent);
+  const waiting = tasks.filter((task) => task.open).length;
+  const sections = [
+    ["overview", "Activity", waiting],
+    ["credentials", "Channels", accounts.length],
+    ["connect", "Assistants", 0],
+  ] as const;
   return (
-    <>
-      <nav className="jump-links" aria-label="Account sections">
-        {sections.map(([id, label]) => (
+    <div className="studio">
+      <nav className="studio-nav" aria-label="Account sections">
+        {sections.map(([id, label, count]) => (
           <a href={`#${id}`} key={id}>
             {label}
+            {count > 0 && <span>{count}</span>}
           </a>
         ))}
       </nav>
-      <Stats accounts={accounts.length} activity={recent} />
-      <div className="account-grid">
-        <div className="column">
-          <Activity activity={recent} />
-          <Credentials accounts={accounts} />
-        </div>
-        <div className="column">
-          <ConnectionGuide origin={origin} />
-          <Usage values={counts} />
-        </div>
+      <div className="studio-main">
+        <Activity tasks={tasks} />
+        <Credentials accounts={accounts} />
+        <ConnectionGuide origin={origin} />
       </div>
-    </>
+      <Usage values={counts} />
+    </div>
   );
 }

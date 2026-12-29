@@ -36,10 +36,9 @@ export default function Docs() {
                 to Google’s test-user list.
               </li>
               <li>
-                Open{" "}
-                <Link href="/account#credentials">Accounts & credentials</Link>{" "}
-                and connect YouTube. Start with read access; add write or
-                analytics permissions when needed.
+                Open <Link href="/account#credentials">Channels</Link> and
+                connect YouTube. Start with read access; add write or analytics
+                permissions when needed.
               </li>
               <li>
                 Copy <code>{appUrl()}/mcp</code> from{" "}
@@ -97,7 +96,7 @@ export default function Docs() {
                 ],
                 [
                   "google_scope_required",
-                  "Enable the relevant Google capability in Accounts & credentials.",
+                  "Enable the relevant Google capability in the Channels section of your account.",
                 ],
                 [
                   "quota_exhausted",
@@ -133,8 +132,9 @@ export default function Docs() {
               approve on your behalf through an MCP tool.
             </p>
             <p>
-              Use Accounts & credentials to revoke all assistant grants or
-              disconnect Google and delete stored connection data. Google’s{" "}
+              Use the Channels section of your account to revoke all assistant
+              grants or disconnect Google and delete stored connection data.
+              Google’s{" "}
               <a href="https://myaccount.google.com/permissions">
                 third-party access settings
               </a>{" "}

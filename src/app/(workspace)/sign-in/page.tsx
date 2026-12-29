@@ -9,8 +9,8 @@ export default function SignIn() {
       <section className="panel panel-body">
         <h1>Sign in</h1>
         <p className="muted">
-          Google sign-in identifies your account. Connecting YouTube and granting
-          its permissions is a separate step.
+          Google sign-in identifies your account. Connecting YouTube and
+          granting its permissions is a separate step.
         </p>
         <AuthForm enabled={configured()} />
         <p className="small muted">

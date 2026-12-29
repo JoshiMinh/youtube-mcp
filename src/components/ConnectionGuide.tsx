@@ -35,8 +35,8 @@ export function ConnectionGuide({ origin }: { origin: string }) {
               settings.
             </li>
             <li>
-              Paste the endpoint and choose OAuth. Use the discovered CIMD option
-              if offered.
+              Paste the endpoint and choose OAuth. Use the discovered CIMD
+              option if offered.
             </li>
             <li>Sign in with your invited Google account and approve.</li>
           </ol>
@@ -104,9 +104,8 @@ export function ConnectionGuide({ origin }: { origin: string }) {
         </div>
       </details>
       <p className="panel-note">
-        Connect YouTube in{" "}
-        <a href="#credentials">Accounts &amp; credentials</a>, then ask “Show me
-        my playlists”. The endpoint alone grants no account access.
+        Connect YouTube in <a href="#credentials">Channels</a>, then ask “Show
+        me my playlists”. The endpoint alone grants no account access.
       </p>
     </section>
   );

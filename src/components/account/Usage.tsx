@@ -1,16 +1,23 @@
 import { limit } from "@/server/config";
 import type { usage } from "@/server/quota";
 
-export function Usage({ values }: { values: Awaited<ReturnType<typeof usage>> }) {
+export function Usage({
+  values,
+}: {
+  values: Awaited<ReturnType<typeof usage>>;
+}) {
   const buckets = [
     ["search", "Search calls", limit("USER_SEARCH_LIMIT", 5)],
     ["general", "General API units", limit("USER_GENERAL_LIMIT", 1000)],
   ] as const;
   return (
-    <section id="usage" className="panel" aria-labelledby="usage-heading">
+    <section
+      id="usage"
+      className="panel studio-usage"
+      aria-labelledby="usage-heading"
+    >
       <div className="panel-heading">
         <h2 id="usage-heading">Usage today</h2>
-        <span className="muted">Resets at midnight Pacific</span>
       </div>
       <div className="panel-body">
         {buckets.map(([bucket, title, cap]) => {
@@ -29,6 +36,7 @@ export function Usage({ values }: { values: Awaited<ReturnType<typeof usage>> })
             </div>
           );
         })}
+        <p className="muted small">Resets at midnight Pacific.</p>
       </div>
       <details className="disclosure">
         <summary>How limits work</summary>
@@ -44,8 +52,8 @@ export function Usage({ values }: { values: Awaited<ReturnType<typeof usage>> })
             can be resumed after the reset.
           </p>
           <p>
-            These are estimates, not a Google billing report. Failed requests may
-            consume units, and Google’s Cloud Console is authoritative.
+            These are estimates, not a Google billing report. Failed requests
+            may consume units, and Google’s Cloud Console is authoritative.
           </p>
         </div>
       </details>

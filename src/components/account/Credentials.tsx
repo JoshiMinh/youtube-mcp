@@ -2,6 +2,12 @@ import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import type { connections } from "@/server/dashboard";
 
+const permissions = [
+  ["read", "See playlists, likes and subscriptions"],
+  ["write", "Change playlists, ratings and comments"],
+  ["analytics", "Read your channel’s statistics"],
+] as const;
+
 export function Credentials({
   accounts,
 }: {
@@ -12,7 +18,7 @@ export function Credentials({
     <section id="credentials" aria-labelledby="credentials-heading">
       <div className="panel">
         <div className="panel-heading">
-          <h2 id="credentials-heading">Accounts & credentials</h2>
+          <h2 id="credentials-heading">Channels</h2>
           {accounts.length > 0 && (
             <form method="post" action="/api/google/connect">
               <button className="button secondary small">
@@ -25,8 +31,8 @@ export function Credentials({
         {!accounts.length ? (
           <div className="panel-empty">
             <p>
-              No accounts connected. Start with read access; Google shows exactly
-              what you’re granting.
+              No accounts connected. Start with read access; Google shows
+              exactly what you’re granting.
             </p>
             <form method="post" action="/api/google/connect">
               <button className="button primary">
@@ -40,11 +46,11 @@ export function Credentials({
             {accounts.map((c) => (
               <li className="channel" key={c.id}>
                 <div className="channel-name">
+                  <span className="channel-mark" aria-hidden="true">
+                    {c.title.charAt(0).toUpperCase()}
+                  </span>
                   <strong>{c.title}</strong>
                   <span className="tag good">{c.status}</span>
-                  <small>
-                    {c.channel_id} <code>{c.id}</code>
-                  </small>
                 </div>
                 <form
                   method="post"
@@ -54,18 +60,17 @@ export function Credentials({
                   <input type="hidden" name="connectionId" value={c.id} />
                   <input type="hidden" name="action" value="permissions" />
                   <fieldset>
-                    <legend className="visually-hidden">
-                      Enabled tool permissions
-                    </legend>
-                    {["read", "write", "analytics"].map((p) => (
-                      <label className="checkbox" key={p}>
+                    <legend>What assistants may do</legend>
+                    {permissions.map(([p, about]) => (
+                      <label className="permission" key={p}>
                         <input
                           type="checkbox"
                           name="permissions"
                           value={p}
                           defaultChecked={c.permissions.includes(p)}
                         />
-                        {p}
+                        <b>{p}</b>
+                        <span>{about}</span>
                       </label>
                     ))}
                   </fieldset>
@@ -73,6 +78,11 @@ export function Credentials({
                     Save permissions
                   </button>
                 </form>
+                <details className="channel-ids">
+                  <summary>Show IDs</summary>
+                  <code>Channel {c.channel_id}</code>
+                  <code>Connection {c.id}</code>
+                </details>
                 <form
                   method="post"
                   action="/api/connections"
@@ -122,8 +132,8 @@ export function Credentials({
             <input type="hidden" name="action" value="delete_account" />
             <p>
               Disconnect all Google accounts and delete your profile, connector
-              grants, previews, jobs and usage records. Completed YouTube changes
-              remain. Type DELETE to confirm.
+              grants, previews, jobs and usage records. Completed YouTube
+              changes remain. Type DELETE to confirm.
             </p>
             <input
               className="field"

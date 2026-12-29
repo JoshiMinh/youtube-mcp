@@ -53,12 +53,12 @@ export default function Privacy() {
             of API read results is kept.
           </p>
           <p>
-            Disconnect in Accounts & credentials to revoke access and delete
-            connection data, previews, jobs, backups, and saved search results.
-            Local access stops immediately. If Google’s revocation endpoint is
-            temporarily unavailable, a durable encrypted task retries
-            revocation. Data associated with a revoked connection is deleted
-            promptly and within applicable YouTube deadlines.
+            Disconnect in the Channels section of your account to revoke access
+            and delete connection data, previews, jobs, backups, and saved
+            search results. Local access stops immediately. If Google’s
+            revocation endpoint is temporarily unavailable, a durable encrypted
+            task retries revocation. Data associated with a revoked connection
+            is deleted promptly and within applicable YouTube deadlines.
           </p>
           <p>
             You can also revoke access in{" "}

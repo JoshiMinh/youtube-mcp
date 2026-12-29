@@ -1,88 +1,69 @@
 import Link from "next/link";
-import type { activity as loadActivity } from "@/server/dashboard";
+import type { Task } from "./tasks";
 
-type Recent = Awaited<ReturnType<typeof loadActivity>>;
+const day = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
 
-const label = (value: string) => value.replaceAll("_", " ");
-
-export function Stats({
-  accounts,
-  activity,
-}: {
-  accounts: number;
-  activity: Recent;
-}) {
-  const stats = [
-    ["Connected channels", accounts],
-    [
-      "Pending approvals",
-      activity.operations.filter((x) => x.status === "pending").length,
-    ],
-    [
-      "Open playlist jobs",
-      activity.jobs.filter(
-        (x) => !["completed", "cancelled"].includes(x.status),
-      ).length,
-    ],
-  ] as const;
+function Tasks({ tasks }: { tasks: Task[] }) {
   return (
-    <section id="overview" aria-labelledby="overview-heading">
-      <h2 id="overview-heading" className="visually-hidden">
-        Overview
-      </h2>
-      <dl className="stats">
-        {stats.map(([name, value]) => (
-          <div key={name}>
-            <dt>{name}</dt>
-            <dd>{value}</dd>
+    <ul className="rows">
+      {tasks.map((task) => (
+        <li className="task" key={task.id}>
+          <div className="task-text">
+            <Link href={task.href} className="task-title">
+              {task.title}
+            </Link>
+            <p>
+              <span className={`tag ${task.tone}`}>{task.state}</span>
+              {task.more > 0 && <span>+{task.more} more</span>}
+              {task.progress && (
+                <span>
+                  {task.progress.done} of {task.progress.total} steps
+                </span>
+              )}
+              <time dateTime={task.date.toISOString()}>
+                {day.format(task.date)}
+              </time>
+            </p>
           </div>
-        ))}
-      </dl>
-    </section>
+          <Link
+            href={task.href}
+            className={`button small ${task.open ? "primary" : "secondary"}`}
+          >
+            {task.action}
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
-export function Activity({ activity }: { activity: Recent }) {
-  const rows = [
-    ...activity.operations.map((op) => ({
-      id: op.id,
-      name: label(op.kind),
-      status: op.status,
-      href: `/approvals/${op.id}`,
-      action: "Review",
-    })),
-    ...activity.jobs.map((j) => ({
-      id: `job-${j.id}`,
-      name: `Playlist job, ${j.cursor} ${j.cursor === 1 ? "step" : "steps"} done`,
-      status: j.status,
-      href: `/jobs/${j.id}`,
-      action: "View",
-    })),
-  ];
+export function Activity({ tasks }: { tasks: Task[] }) {
+  const open = tasks.filter((task) => task.open),
+    past = tasks.filter((task) => !task.open);
   return (
-    <section className="panel" aria-labelledby="activity-heading">
+    <section id="overview" className="panel" aria-labelledby="activity-heading">
       <div className="panel-heading">
-        <h2 id="activity-heading">Approvals & playlist jobs</h2>
+        <h2 id="activity-heading">Waiting for you</h2>
         <Link href="/docs#permissions" className="text-link">
           How approval works
         </Link>
       </div>
-      {!rows.length ? (
+      {open.length ? (
+        <Tasks tasks={open} />
+      ) : (
         <p className="panel-empty">
           Nothing waiting. Changes your assistant proposes appear here.
         </p>
-      ) : (
-        <ul className="rows">
-          {rows.map((row) => (
-            <li className="row" key={row.id}>
-              <span className="row-title">{row.name}</span>
-              <span className="tag">{label(row.status)}</span>
-              <Link href={row.href} className="text-link">
-                {row.action}
-              </Link>
-            </li>
-          ))}
-        </ul>
+      )}
+      {past.length > 0 && (
+        <details className="disclosure">
+          <summary>Finished ({past.length})</summary>
+          <Tasks tasks={past} />
+        </details>
       )}
     </section>
   );
