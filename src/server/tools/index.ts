@@ -4,8 +4,16 @@ import { AppError } from "../errors";
 import { readTools } from "./read";
 import { writeTools } from "./write";
 import { workflowTools } from "./workflow";
+import { playlistTools } from "./playlists";
+import { musicTools } from "./music";
 
-export const tools = [...readTools, ...writeTools, ...workflowTools];
+export const tools = [
+  ...readTools,
+  ...writeTools,
+  ...workflowTools,
+  ...playlistTools,
+  ...musicTools,
+];
 const byName = new Map(tools.map((tool) => [tool.name, tool]));
 
 export async function executeTool(

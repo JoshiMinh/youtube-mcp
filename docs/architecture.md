@@ -69,7 +69,8 @@ Mutation tools:
 
 Organization and execution tools:
 
-- youtube_plan_playlist_changes: sort by supported metadata, merge, deduplicate by video ID, or reorder explicit items. Return a preview, estimated cost, operation ID, and approval URL.
+- youtube_plan_playlist_changes: sort by supported metadata, merge, deduplicate by video or song, or remove unavailable items. Return a preview, estimated cost, operation ID, and approval URL.
+- youtube_edit_playlist, youtube_transfer_playlist_items, and youtube_restore_playlist: explicit edits, copying and syncing between playlists, and rollback to a backup. All preview first. Analysis, export, backup, and music tools are listed in [tools.md](tools.md).
 - youtube_get_operation: retrieve current preview/approval state.
 - youtube_start_operation: start only an owned, unexpired, approved operation.
 - youtube_get_job, youtube_resume_job, and youtube_cancel_job: inspect or control durable work. Cancellation stops future steps and preserves the report of completed changes.
@@ -86,7 +87,7 @@ Reserve quota transactionally before dispatch. Retain conservative charges for f
 
 Run bounded job chunks, targeting at most 20 mutations and less than 60 seconds per request, with lower limits when needed. Use database leases to prevent concurrent workers. Mark uncertain external writes for reconciliation instead of blindly retrying them: a network failure may occur after YouTube applied a change. Cancel, pause, retry-safe reads, and reconcile outcomes explicitly.
 
-Save progress and support manual resume through the dashboard or MCP after limits reset. Recheck authorization, approvals, and playlist state before each resumed chunk. Never promise transactional rollback or exactly-once external API writes. Deletion, changing source playlists, unavailable videos, and concurrent edits produce clear partial-completion reports. Prefer merging into a new private playlist while preserving sources.
+Save progress and support manual resume through the dashboard or MCP after limits reset. Recheck authorization, approvals, and playlist state before each resumed chunk. Never promise transactional rollback or exactly-once external API writes. Deletion, changing source playlists, unavailable videos, and concurrent edits produce clear partial-completion reports. Prefer merging into a new private playlist while preserving sources. A started job stays resumable for 30 days. Playlists that will lose or move items are backed up first, and backups are deleted after 30 days.
 
 # UI and setup experience
 

@@ -1,15 +1,18 @@
 import Link from "next/link";
-import { Shell, PageHeading } from "@/components/Shell";
+import { Shell } from "@/components/Shell";
 export default function NotFound() {
   return (
     <Shell>
-      <PageHeading
-        title="Nothing here to open."
-        description="This page or operation may have expired, or it belongs to another account."
-      />
-      <Link href="/dashboard" className="button primary">
-        Back to dashboard
-      </Link>
+      <div className="message">
+        <h1>Nothing here to open</h1>
+        <p className="muted">
+          This page or operation may have expired, or it belongs to another
+          account.
+        </p>
+        <Link href="/account" className="button primary">
+          Back to account
+        </Link>
+      </div>
     </Shell>
   );
 }

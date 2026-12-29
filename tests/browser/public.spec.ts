@@ -5,23 +5,48 @@ const fits = (page: Page) =>
     () => document.documentElement.scrollWidth <= window.innerWidth,
   );
 
-test("landing connects to honest setup dashboard", async ({ page }) => {
+test("landing connects to honest setup account page", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Your YouTube.",
   );
   expect(await fits(page)).toBe(true);
-  await page.getByRole("link", { name: "Open dashboard" }).click();
+  await page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link", { name: "Account" })
+    .click();
   await expect(
-    page.getByRole("heading", { name: "A little more in sync." }),
+    page.getByRole("heading", { level: 1, name: "Account", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText("This instance is waiting for setup."),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Connect YouTube" }),
-  ).toBeDisabled();
+    page.getByRole("heading", { name: "Connect your assistant" }),
+  ).toBeVisible();
+  // Visitors are not shown controls they cannot use.
+  await expect(
+    page.getByRole("button", { name: "Connect with Google" }),
+  ).toHaveCount(0);
   expect(await fits(page)).toBe(true);
+});
+test("every public page fits and has one title", async ({ page }) => {
+  for (const path of ["/tools", "/docs", "/sign-in", "/privacy", "/terms"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    expect(await fits(page), path).toBe(true);
+  }
+});
+test("old account addresses lead to their section", async ({ page }) => {
+  for (const [from, to] of [
+    ["/connect", "/account#connect"],
+    ["/dashboard", "/account"],
+    ["/credentials", "/account#credentials"],
+    ["/usage", "/account#usage"],
+  ]) {
+    await page.goto(from!);
+    await expect(page).toHaveURL(new RegExp(`${to}$`));
+  }
 });
 test("the home page copies a setup line for an agent", async ({
   page,
@@ -72,7 +97,10 @@ test("the site is dark and setup endpoint reveals no credentials", async ({
   request,
 }) => {
   await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/connect");
+  await page.goto("/account");
+  await expect(
+    page.getByRole("heading", { name: "Connect your assistant" }),
+  ).toBeVisible();
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
     "rgb(15, 15, 15)",
@@ -85,6 +113,28 @@ test("the site is dark and setup endpoint reveals no credentials", async ({
   expect(await r.text()).not.toMatch(
     /client_secret|refresh_token|DATABASE_URL|TOKEN_ENCRYPTION_KEY/,
   );
+});
+test("connection instructions live on the account page", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/account#connect");
+  await page.locator("summary").filter({ hasText: "ChatGPT" }).click();
+  await expect(page.getByText("ChatGPT setup guidance")).toBeVisible();
+  await page
+    .locator("summary")
+    .filter({ hasText: /^Claude$/ })
+    .click();
+  await expect(page.getByText("Claude setup guidance")).toBeVisible();
+  await page.locator("summary").filter({ hasText: "Coding agents" }).click();
+  await page
+    .getByRole("button", { name: "Copy Codex CLI configuration", exact: true })
+    .click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
+    /^codex mcp add youtube --url http.+\/mcp$/,
+  );
+  expect(await fits(page)).toBe(true);
 });
 test("docs and agent instructions are accessible", async ({
   page,

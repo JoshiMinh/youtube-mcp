@@ -15,11 +15,18 @@ export type Tool = {
   scope: Scope;
   write: boolean;
   destructive: boolean;
+  // Superseded by another tool: still answers calls, but is not listed.
+  hidden?: boolean;
   input: z.ZodObject;
   run: (identity: Identity, args: any) => Promise<unknown>;
 };
 type Args<S extends z.ZodRawShape> = z.output<z.ZodObject<S>>;
-type About = { title: string; description: string; destructive?: boolean };
+type About = {
+  title: string;
+  description: string;
+  destructive?: boolean;
+  hidden?: boolean;
+};
 
 export const id = z
   .string()
@@ -117,7 +124,7 @@ type Plan = {
   playlistId?: string;
   check?: (current: Snapshot) => void;
 };
-const request = {
+export const request = {
   connectionId,
   requestId: z
     .uuid()

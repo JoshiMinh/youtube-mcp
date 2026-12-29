@@ -3,7 +3,7 @@ import { connectChannel } from "@/server/google-connect";
 import { redirect } from "@/server/http";
 
 export async function GET(request: Request) {
-  const done = (notice: string) => redirect(`/dashboard?notice=${notice}`);
+  const done = (notice: string) => redirect(`/account?notice=${notice}`);
   try {
     const { userId } = await sessionIdentity(request.headers),
       query = new URL(request.url).searchParams;

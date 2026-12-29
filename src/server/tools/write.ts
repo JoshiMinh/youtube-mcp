@@ -3,7 +3,7 @@ import { z } from "zod";
 import { AppError } from "../errors";
 import { planPlaylist } from "../operations";
 import { send, remove, video } from "../steps";
-import { id, connected, change, tool } from "./define";
+import { id, connected, request, change, tool } from "./define";
 
 const title = z.string().min(1).max(150);
 const description = z.string().max(5000);
@@ -73,7 +73,7 @@ export const writeTools = [
   change("add_playlist_items", {
     title: "Add playlist videos",
     description:
-      "Use this when explicitly asked to add videos. Multiple additions or changes to a public/unlisted playlist require approval.",
+      "Use this when explicitly asked to add videos at the end of a playlist. Multiple additions or changes to a public/unlisted playlist require approval. To choose positions, use youtube_edit_playlist.",
     input: { playlistId: id, videoIds: itemIds },
     plan: (a) => ({
       steps: a.videoIds.map((videoId) =>
@@ -86,6 +86,7 @@ export const writeTools = [
     }),
   }),
   change("remove_playlist_items", {
+    hidden: true,
     title: "Remove playlist videos",
     description:
       "Use this to propose removal of playlist item IDs. Item IDs are not video IDs. Requires dashboard approval.",
@@ -141,19 +142,25 @@ export const writeTools = [
   change("set_video_rating", {
     title: "Like or remove a like",
     description:
-      "Use this for an explicitly requested like. Removing a rating requires dashboard approval.",
+      "Use this for an explicitly requested like. Give videoId, or videoIds to rate many. Removing a rating, or rating many, requires dashboard approval.",
     destructive: true,
-    input: { videoId: id, rating: z.enum(["like", "none"]) },
-    plan: (a) => ({
-      steps: [
-        {
+    input: {
+      videoId: id.optional(),
+      videoIds: z.array(id).min(1).max(500).optional(),
+      rating: z.enum(["like", "none"]),
+    },
+    plan: (a) => {
+      if (!a.videoId === !a.videoIds)
+        throw new AppError("missing_id", "Supply either videoId or videoIds.");
+      return {
+        steps: [...new Set(a.videoIds ?? [a.videoId!])].map((videoId) => ({
           path: "videos/rate",
           method: "POST",
-          params: { id: a.videoId, rating: a.rating },
-        },
-      ],
-      approval: a.rating === "none",
-    }),
+          params: { id: videoId, rating: a.rating },
+        })),
+        approval: a.rating === "none" || !!a.videoIds,
+      };
+    },
   }),
   change("create_comment", {
     title: "Publish a comment",
@@ -209,19 +216,45 @@ export const writeTools = [
   tool("plan_playlist_changes", {
     title: "Organize playlists",
     description:
-      "Use this to preview deterministic sorting, deduplication, or merging into a new private playlist. Sources are preserved when merging. Dashboard approval is required.",
+      "Use this to preview deterministic sorting (by one or several fields), removing duplicate or unavailable videos, or merging into a new private playlist. Sources are preserved when merging. Dashboard approval is required.",
     scope: "youtube:write",
     destructive: true,
     input: {
       ...connected,
       playlistId: id,
-      action: z.enum(["sort", "deduplicate", "merge"]),
+      action: z.enum(["sort", "deduplicate", "merge", "remove_unavailable"]),
       sourcePlaylistIds: z.array(id).max(10).optional(),
       order: z
         .enum(["title", "publishedAt", "videoOwnerChannelTitle"])
         .default("title"),
       direction: z.enum(["ascending", "descending"]).default("ascending"),
       title: title.optional(),
+      sortBy: z
+        .array(
+          z.object({
+            field: z.enum([
+              "title",
+              "channel",
+              "added",
+              "published",
+              "duration",
+              "views",
+              "likes",
+            ]),
+            direction: z.enum(["ascending", "descending"]).optional(),
+          }),
+        )
+        .min(1)
+        .max(3)
+        .optional()
+        .describe("For sort: later fields break ties. Replaces order."),
+      match: z
+        .enum(["video", "song"])
+        .optional()
+        .describe(
+          "For deduplicate: song also removes other uploads of a song.",
+        ),
+      requestId: request.requestId.optional(),
     },
     run: ({ userId }, a) => planPlaylist(userId, a.connectionId, a),
   }),

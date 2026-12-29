@@ -1,10 +1,12 @@
 "use client";
 import { useState } from "react";
 import { Icon } from "./Icon";
-export function CopyButton({ text }: { text: string }) {
+export function CopyButton({ text, label }: { text: string; label?: string }) {
   const [status, setStatus] = useState("Copy");
   return (
     <button
+      type="button"
+      aria-label={label}
       className="button secondary small"
       onClick={async () => {
         try {

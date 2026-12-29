@@ -5,20 +5,20 @@ export default function Tools() {
   return (
     <>
       <PageHeading
-        title="What would you like to do?"
-        description="Official API capabilities, clear permissions, and no hidden actions."
+        title="Tools"
+        description="Everything your assistant can do, and the scope each action needs."
       />
       <ToolDirectory
-        tools={tools.map(
-          ({ name, title, description, write, scope, destructive }) => ({
+        tools={tools
+          .filter((tool) => !tool.hidden)
+          .map(({ name, title, description, write, scope, destructive }) => ({
             name,
             title,
             description,
             write,
             scope,
             destructive,
-          }),
-        )}
+          }))}
       />
     </>
   );

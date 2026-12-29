@@ -52,6 +52,31 @@
       "indexes": []
     },
     {
+      "collectionGroup": "app_matches",
+      "fieldPath": "candidates",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "app_jobs",
+      "fieldPath": "verification",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "app_backups",
+      "fieldPath": "items",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "app_backups",
+      "fieldPath": "description",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "app_operations",
+      "fieldPath": "summary",
+      "indexes": []
+    },
+    {
       "collectionGroup": "app_direct_requests",
       "fieldPath": "result",
       "indexes": []

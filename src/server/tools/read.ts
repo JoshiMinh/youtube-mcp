@@ -81,7 +81,7 @@ export const readTools = [
   read("get_playlist_items", {
     title: "Playlist items",
     description:
-      "Use this to read playlist items in their current order. Watch Later and Watch History are unsupported.",
+      "Use this to read one page of playlist items in their current order. To read a whole playlist, use youtube_export_playlist. Watch Later and Watch History are unsupported.",
     input: { ...connected, playlistId: id, ...page },
     path: "playlistItems",
     params: (a) => ({
@@ -104,7 +104,8 @@ export const readTools = [
   }),
   read("list_liked_videos", {
     title: "Liked videos",
-    description: "Use this to list videos liked by the authorized channel.",
+    description:
+      "Use this to list videos liked by the authorized channel. For liked music with song details, use youtube_get_music_metadata.",
     input: { ...connected, ...page },
     path: "videos",
     params: (a) => ({
@@ -184,20 +185,22 @@ export const readTools = [
   tool("get_connection_status", {
     title: "Connected accounts",
     description:
-      "Use this first to find your owned channel connections and their enabled permissions.",
+      "Use this first to find your owned channel connections, their enabled permissions and Google scopes.",
     input: {},
     run: async ({ userId }) =>
       (await listOwned("app_connections", userId)).map(
-        ({ id, channel_id, title, status, permissions }) => ({
+        ({ id, channel_id, title, status, permissions, scopes }) => ({
           id,
           channel_id,
           title,
           status,
           permissions,
+          scopes,
         }),
       ),
   }),
   tool("get_permissions", {
+    hidden: true,
     title: "Connection permissions",
     description:
       "Use this to inspect the app permissions and Google scopes for an owned connection.",

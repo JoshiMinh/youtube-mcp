@@ -1,9 +1,9 @@
 import { PageHeading } from "@/components/Shell";
 export default function Terms() {
   return (
-    <>
+    <div className="narrow wide">
       <PageHeading
-        title="Terms of use"
+        title="Terms"
         description="An independent open-source tool, with your account under your control."
       />
       <article className="prose">
@@ -52,6 +52,6 @@ export default function Terms() {
           </p>
         </section>
       </article>
-    </>
+    </div>
   );
 }

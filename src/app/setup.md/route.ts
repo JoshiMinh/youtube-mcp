@@ -23,7 +23,7 @@ Merge with any existing config file instead of replacing it.
 
 ## 2. Sign in
 
-The user completes sign-in and connector consent in their browser. Do not paste tokens into chat. Hosted access is invite only. To connect a YouTube channel, the user opens ${origin}/credentials.
+The user completes sign-in and connector consent in their browser. Do not paste tokens into chat. Hosted access is invite only. To connect a YouTube channel, the user opens ${origin}/account#credentials.
 
 ## 3. Check it works
 
@@ -38,7 +38,7 @@ Supported app scopes: youtube:read, youtube:write, analytics:read, jobs:manage. 
 
 Unsupported: Watch History, Watch Later, YouTube Music library access, media downloads, private analytics for other people's channels.
 
-Client setup varies by platform and workspace policy. See ${origin}/connect.
+Client setup varies by platform and workspace policy. See ${origin}/account#connect.
 `,
     { headers: { "Content-Type": "text/markdown; charset=utf-8" } },
   );

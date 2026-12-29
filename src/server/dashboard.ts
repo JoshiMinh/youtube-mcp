@@ -16,6 +16,16 @@ export async function signedIn() {
   }
 }
 
+// For pages that also show something to signed-out visitors.
+export async function viewer() {
+  if (!configured()) return { setup: true, identity: null };
+  const request = await headers();
+  return {
+    setup: false,
+    identity: await sessionIdentity(request).catch(() => null),
+  };
+}
+
 export async function connections(userId: string) {
   return (await listOwned("app_connections", userId)).map(
     ({ id, title, channel_id, status, permissions }) => ({

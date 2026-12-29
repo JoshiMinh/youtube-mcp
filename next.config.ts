@@ -2,6 +2,19 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
   outputFileTracingRoot: process.cwd(),
+  async redirects() {
+    // Older addresses of what is now one account page.
+    return [
+      ["/connect", "/account#connect"],
+      ["/dashboard", "/account"],
+      ["/credentials", "/account#credentials"],
+      ["/usage", "/account#usage"],
+    ].map(([source, destination]) => ({
+      source,
+      destination,
+      permanent: true,
+    }));
+  },
   // Discovery documents that clients look for at a second address.
   async rewrites() {
     return [

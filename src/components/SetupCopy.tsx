@@ -6,7 +6,7 @@ export function SetupCopy({ origin }: { origin: string }) {
   const options = [
     {
       id: "agent",
-      label: "Paste to your agent",
+      label: "For your agent",
       text: `Set up the YouTube MCP connector for me by following ${origin}/setup.md`,
     },
     {

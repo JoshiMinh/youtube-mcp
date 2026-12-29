@@ -37,7 +37,7 @@ exports[`playlist plans > merge undefined 2`] = `
 ]
 `;
 
-exports[`playlist plans > sort descending 1`] = `"[{"path":"playlistItems","method":"PUT","params":{"part":"snippet"},"body":{"id":"1","snippet":{"playlistId":"list","position":0,"resourceId":{"kind":"youtube#video","videoId":"b"}}}},{"path":"playlistItems","method":"PUT","params":{"part":"snippet"},"body":{"id":"3","snippet":{"playlistId":"list","position":1,"resourceId":{"kind":"youtube#video","videoId":"b"}}}},{"path":"playlistItems","method":"PUT","params":{"part":"snippet"},"body":{"id":"2","snippet":{"playlistId":"list","position":2,"resourceId":{"kind":"youtube#video","videoId":"a"}}}}]"`;
+exports[`playlist plans > sort descending 1`] = `"[{"path":"playlistItems","method":"PUT","params":{"part":"snippet"},"body":{"id":"2","snippet":{"playlistId":"list","resourceId":{"kind":"youtube#video","videoId":"a"}}},"after":"3"}]"`;
 
 exports[`playlist plans > sort descending 2`] = `
 [
@@ -52,7 +52,7 @@ exports[`playlist plans > sort descending 2`] = `
 ]
 `;
 
-exports[`playlist plans > sort undefined 1`] = `"[{"path":"playlistItems","method":"PUT","params":{"part":"snippet"},"body":{"id":"2","snippet":{"playlistId":"list","position":0,"resourceId":{"kind":"youtube#video","videoId":"a"}}}},{"path":"playlistItems","method":"PUT","params":{"part":"snippet"},"body":{"id":"1","snippet":{"playlistId":"list","position":1,"resourceId":{"kind":"youtube#video","videoId":"b"}}}},{"path":"playlistItems","method":"PUT","params":{"part":"snippet"},"body":{"id":"3","snippet":{"playlistId":"list","position":2,"resourceId":{"kind":"youtube#video","videoId":"b"}}}}]"`;
+exports[`playlist plans > sort undefined 1`] = `"[{"path":"playlistItems","method":"PUT","params":{"part":"snippet"},"body":{"id":"1","snippet":{"playlistId":"list","resourceId":{"kind":"youtube#video","videoId":"b"}}},"after":"2"}]"`;
 
 exports[`playlist plans > sort undefined 2`] = `
 [

@@ -1,21 +1,16 @@
-import { PageHeading } from "@/components/Shell";
 import { AuthForm } from "@/components/AuthForm";
 import { SetupNotice } from "@/components/SetupNotice";
 import { configured } from "@/server/config";
 export const dynamic = "force-dynamic";
 export default function SignIn() {
   return (
-    <>
-      <PageHeading
-        title="Your account. Your connection."
-        description="Sign in with your invited Google account to get started."
-      />
+    <div className="narrow">
       {!configured() && <SetupNotice />}
-      <section className="panel padded narrow">
-        <h2>A secure place for your YouTube.</h2>
+      <section className="panel panel-body">
+        <h1>Sign in</h1>
         <p className="muted">
-          Google sign-in identifies your account. Connecting YouTube and
-          granting its permissions is a separate step.
+          Google sign-in identifies your account. Connecting YouTube and granting
+          its permissions is a separate step.
         </p>
         <AuthForm enabled={configured()} />
         <p className="small muted">
@@ -23,6 +18,6 @@ export default function SignIn() {
           password.
         </p>
       </section>
-    </>
+    </div>
   );
 }

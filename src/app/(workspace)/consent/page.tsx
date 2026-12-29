@@ -1,5 +1,4 @@
 import { AuthForm } from "@/components/AuthForm";
-import { PageHeading } from "@/components/Shell";
 import { auth } from "@/server/auth";
 import { configured } from "@/server/config";
 import { toQuery, type SearchParams } from "@/server/security";
@@ -24,34 +23,36 @@ export default async function Consent({
     params = { client_id: query.get("client_id"), scope: query.get("scope") };
   const session = await auth().api.getSession({ headers: await headers() });
   return (
-    <>
-      <PageHeading
-        title="Make this connection yours."
-        description="Review the request before letting an assistant use your YouTube MCP account."
-      />
-      <section className="panel padded narrow">
-        <h2>Requested access</h2>
+    <div className="narrow">
+      <section className="panel panel-body">
+        <h1>Allow this assistant?</h1>
         <p className="muted">
-          The authorization server validates the signed request and exact
-          redirect before issuing a grant. Google tokens remain on this server.
+          Review the request before it can use your YouTube MCP account. Google
+          tokens stay on this server.
         </p>
-        <p>
-          <strong>Client:</strong>{" "}
-          <code className="wrap">
-            {params.client_id ||
-              "The client identified in your authorization request"}
-          </code>
-        </p>
-        <p>
-          <strong>Requested scopes:</strong>{" "}
-          <code className="wrap">
-            {params.scope || "Shown by the validated authorization flow"}
-          </code>
-        </p>
+        <dl className="facts">
+          <div>
+            <dt>Client</dt>
+            <dd>
+              <code>
+                {params.client_id ||
+                  "The client identified in your authorization request"}
+              </code>
+            </dd>
+          </div>
+          <div>
+            <dt>Requested scopes</dt>
+            <dd>
+              <code>
+                {params.scope || "Shown by the validated authorization flow"}
+              </code>
+            </dd>
+          </div>
+        </dl>
         <p>
           Read tools can share your YouTube data with this assistant. Write
           access allows requested single additions, likes, and subscriptions;
-          sensitive changes still need dashboard approval.
+          sensitive changes still need your approval.
         </p>
         <Suspense>
           <AuthForm enabled={Boolean(session)} consent />
@@ -62,6 +63,6 @@ export default async function Consent({
           </p>
         )}
       </section>
-    </>
+    </div>
   );
 }

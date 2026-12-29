@@ -2,16 +2,37 @@ import { atomic, get, getOwned, list, create, update, ref } from "./store";
 import {
   operation,
   checkSnapshots,
+  estimate,
+  JOB_DAYS,
   type Step,
   type Snapshot,
 } from "./operations";
 import { youtube } from "./youtube";
 import { AppError } from "./errors";
+import { applyStep, positionAfter, type Results } from "./steps";
+import { backupBeforeChanges } from "./playlists/backups";
+import { verifyChanges, inspectStep } from "./playlists/verify";
 import { randomUUID } from "node:crypto";
+// Rejections that will happen again on a retry, so a user may skip past them.
+const SKIPPABLE = new Set([
+  "youtube_error",
+  "video_not_found",
+  "duplicate_video",
+  "playlist_full",
+]);
+// How long YouTube gets to show an insert before it is sent again.
+const SETTLE_MS = 10 * 60000;
 export async function job(userId: string, id: string) {
   const j = await getOwned("app_jobs", id, userId);
   const { lease_token, ...publicJob } = j;
-  return publicJob;
+  // Jobs started before progress was recorded have no total.
+  if (j.total === undefined) return publicJob;
+  const remaining = j.total - j.cursor;
+  return {
+    ...publicJob,
+    remaining,
+    estimatedDaysRemaining: estimate(remaining).estimatedDays,
+  };
 }
 export async function start(userId: string, id: string) {
   const op = await operation(userId, id),
@@ -22,6 +43,7 @@ export async function start(userId: string, id: string) {
     return resume(userId, id);
   }
   await checkSnapshots(userId, op.connection_id, op.snapshot || []);
+  if (op.status === "approved") await backupBeforeChanges(userId, op);
   await atomic(async (tx) => {
     const current = await getOwned("app_operations", id, userId, tx),
       already = await get("app_jobs", id, tx),
@@ -47,7 +69,11 @@ export async function start(userId: string, id: string) {
         "Reconnect Google before starting.",
         403,
       );
-    tx.update(ref("app_operations", id), { status: "running" });
+    tx.update(ref("app_operations", id), {
+      status: "running",
+      // Approval is short-lived; a started job may wait out daily limits.
+      expires_at: new Date(Date.now() + JOB_DAYS * 86400000),
+    });
     tx.create(ref("app_jobs", id), {
       id,
       user_id: userId,
@@ -55,6 +81,8 @@ export async function start(userId: string, id: string) {
       connection_id: op.connection_id,
       status: "paused",
       cursor: 0,
+      total: current.steps.length,
+      skipped: 0,
       lease_until: null,
       lease_token: null,
       created_at: new Date(),
@@ -66,47 +94,79 @@ export async function start(userId: string, id: string) {
 export function expectedSnapshots(
   initial: Snapshot[],
   steps: Step[],
-  results: Record<string, any>[],
+  results: Results,
 ) {
   const snapshots = structuredClone(initial);
-  let newPlaylist: string | undefined;
-  for (let i = 0; i < results.length; i++) {
-    const s = steps[i],
-      r = results[i];
-    if (s.path === "playlists" && s.method === "POST") {
-      newPlaylist = r.id;
-      snapshots.push({ playlistId: r.id, ids: [] });
-    }
-    if (s.path !== "playlistItems") continue;
-    const playlistId =
-      s.body?.snippet?.playlistId === "$newPlaylist"
-        ? newPlaylist
-        : s.body?.snippet?.playlistId;
-    if (s.method === "DELETE")
-      for (const p of snapshots)
-        p.ids = p.ids.filter((id) => id !== s.params.id);
-    else {
-      const p = snapshots.find((x) => x.playlistId === playlistId);
-      if (!p) continue;
-      if (s.method === "PUT") p.ids = p.ids.filter((id) => id !== s.body?.id);
-      const position = s.body?.snippet?.position ?? p.ids.length;
-      p.ids.splice(position, 0, s.method === "PUT" ? s.body!.id : r.id);
-    }
-  }
+  for (let i = 0; i < results.length; i++)
+    applyStep(snapshots, steps, i, results);
   return snapshots;
 }
-
-export async function resume(userId: string, id: string) {
+// The step as it will be sent: the new playlist's ID and the position filled
+// in from what the playlists hold now.
+function prepare(
+  steps: Step[],
+  cursor: number,
+  expected: Snapshot[],
+  results: Results,
+) {
+  const step = structuredClone(steps[cursor]);
+  if (step.body?.snippet?.playlistId === "$newPlaylist") {
+    if (!results[0]?.id)
+      throw new AppError(
+        "write_uncertain",
+        "The new playlist identifier needs review.",
+      );
+    step.body.snippet.playlistId = results[0].id;
+  }
+  // Its earlier half was skipped, so this one must not happen.
+  const unneeded = step.requires !== undefined && !results[step.requires];
+  if (!unneeded && step.after !== undefined) {
+    const snippet = step.body!.snippet;
+    const ids =
+      expected.find((x) => x.playlistId === snippet.playlistId)?.ids || [];
+    snippet.position = positionAfter(
+      step.after,
+      ids.filter((x) => x !== step.body!.id),
+      steps,
+      results,
+    );
+  }
+  return { step, unneeded };
+}
+const recordsOf = async (id: string) =>
+  (await list("app_job_steps", [["job_id", "==", id]], 2001)).sort(
+    (a, b) => a.position - b.position,
+  );
+const resultsOf = (records: Record<string, any>[]): Results =>
+  records.map((x) => (x.status === "skipped" ? null : x.result));
+// Checks a finished job against YouTube again.
+export async function verify(userId: string, id: string) {
   const j = await job(userId, id);
-  if (
-    ["completed", "cancelled", "needs_review", "uncertain"].includes(j.status)
-  )
-    return j;
+  if (j.status !== "completed") return j;
+  const op = await operation(userId, j.operation_id),
+    results = resultsOf(await recordsOf(id));
+  const verification = await verifyChanges(
+    userId,
+    j.connection_id,
+    op.steps,
+    expectedSnapshots(op.snapshot || [], op.steps, results),
+    results,
+  );
+  await update("app_jobs", id, { verification });
+  return job(userId, id);
+}
+export async function resume(
+  userId: string,
+  id: string,
+  { skipFailed = false } = {},
+) {
+  const j = await job(userId, id);
+  if (["completed", "cancelled", "needs_review"].includes(j.status)) return j;
   const token = randomUUID();
   const claimed = await atomic(async (tx) => {
     const current = await getOwned("app_jobs", id, userId, tx);
     if (
-      !["paused", "running"].includes(current.status) ||
+      !["paused", "running", "uncertain"].includes(current.status) ||
       (current.lease_until &&
         new Date(current.lease_until).getTime() > Date.now())
     )
@@ -127,11 +187,14 @@ export async function resume(userId: string, id: string) {
   try {
     const op = await operation(userId, j.operation_id),
       steps = op.steps as Step[];
-    const records = (
-      await list("app_job_steps", [["job_id", "==", id]], 2001)
-    ).sort((a, b) => a.position - b.position);
+    const records = await recordsOf(id);
+    // A write that was sent and never answered.
+    const lost =
+      records.length === cursor + 1 && records[cursor].status === "dispatching"
+        ? records.pop()
+        : undefined;
     if (
-      records.some((x) => x.status !== "completed") ||
+      records.some((x) => !["completed", "skipped"].includes(x.status)) ||
       records.length !== cursor
     )
       throw new AppError(
@@ -139,27 +202,44 @@ export async function resume(userId: string, id: string) {
         "A previous write needs review before retrying.",
         409,
       );
-    const results = records.map((x) => x.result);
-    await checkSnapshots(
-      userId,
-      j.connection_id,
-      expectedSnapshots(op.snapshot || [], steps, results),
-    );
+    const results = resultsOf(records);
+    const expected = expectedSnapshots(op.snapshot || [], steps, results);
+    if (lost) {
+      const { step, unneeded } = prepare(steps, cursor, expected, results);
+      const outcome = unneeded
+        ? ({ state: "not_applied", repeatable: true } as const)
+        : await inspectStep(userId, j.connection_id, step, expected);
+      if (outcome.state === "applied") {
+        results.push(outcome.result);
+        applyStep(expected, steps, cursor, results);
+        await update("app_job_steps", lost.id, {
+          status: "completed",
+          result: outcome.result,
+        });
+        cursor++;
+        await update("app_jobs", id, { cursor });
+      } else if (
+        outcome.state === "not_applied" &&
+        (outcome.repeatable ||
+          Date.now() - new Date(lost.created_at).getTime() >= SETTLE_MS)
+      )
+        await ref("app_job_steps", lost.id).delete();
+      else
+        throw new AppError(
+          "write_uncertain",
+          "The last write is not visible yet. Resume again in ten minutes.",
+          409,
+        );
+    }
+    await checkSnapshots(userId, j.connection_id, expected);
+    let skipped = Number(claimed.skipped || 0);
     const deadline = Date.now() + 40000;
     for (
       let count = 0;
       cursor < steps.length && count < 20 && Date.now() < deadline;
       count++, cursor++
     ) {
-      const step = structuredClone(steps[cursor]);
-      if (step.body?.snippet?.playlistId === "$newPlaylist") {
-        if (!results[0]?.id)
-          throw new AppError(
-            "write_uncertain",
-            "The new playlist identifier needs review.",
-          );
-        step.body.snippet.playlistId = results[0].id;
-      }
+      const { step, unneeded } = prepare(steps, cursor, expected, results);
       const stepId = id + "_" + cursor;
       await atomic(async (tx) => {
         const active = await getOwned("app_jobs", id, userId, tx),
@@ -193,39 +273,60 @@ export async function resume(userId: string, id: string) {
           created_at: new Date(),
         });
       });
+      let result: Record<string, any> | null = null,
+        rejected: string | undefined;
       try {
-        const result = await youtube(
-          userId,
-          j.connection_id,
-          step.path,
-          step.params,
-          step.method,
-          step.body,
-        );
-        results.push(result);
-        await atomic(async (tx) => {
-          const current = await getOwned("app_jobs", id, userId, tx);
-          tx.update(ref("app_job_steps", stepId), {
-            status: "completed",
-            result,
-          });
-          if (current.lease_token === token)
-            tx.update(ref("app_jobs", id), {
-              cursor: cursor + 1,
-              updated_at: new Date(),
-            });
-        });
+        if (!unneeded)
+          result = await youtube(
+            userId,
+            j.connection_id,
+            step.path,
+            step.params,
+            step.method,
+            step.body,
+          );
       } catch (error) {
-        if (error instanceof AppError && error.code !== "write_uncertain")
-          await ref("app_job_steps", stepId).delete();
-        throw error;
+        if (
+          skipFailed &&
+          error instanceof AppError &&
+          SKIPPABLE.has(error.code)
+        )
+          rejected = error.code;
+        else {
+          if (error instanceof AppError && error.code !== "write_uncertain")
+            await ref("app_job_steps", stepId).delete();
+          throw error;
+        }
       }
+      results.push(result);
+      applyStep(expected, steps, cursor, results);
+      if (!result) skipped++;
+      await atomic(async (tx) => {
+        const current = await getOwned("app_jobs", id, userId, tx);
+        tx.update(
+          ref("app_job_steps", stepId),
+          result
+            ? { status: "completed", result }
+            : { status: "skipped", ...(rejected && { error: rejected }) },
+        );
+        if (current.lease_token === token)
+          tx.update(ref("app_jobs", id), {
+            cursor: cursor + 1,
+            skipped,
+            updated_at: new Date(),
+          });
+      });
     }
+    const verification =
+      cursor === steps.length
+        ? await verifyChanges(userId, j.connection_id, steps, expected, results)
+        : undefined;
     await atomic(async (tx) => {
       const current = await getOwned("app_jobs", id, userId, tx);
       if (current.lease_token !== token || current.status === "cancelled")
         return;
       tx.update(ref("app_jobs", id), {
+        ...(verification && { verification }),
         status: cursor === steps.length ? "completed" : "paused",
         lease_until: null,
         error: null,
@@ -234,6 +335,7 @@ export async function resume(userId: string, id: string) {
       if (cursor === steps.length)
         tx.update(ref("app_operations", j.operation_id), {
           status: "completed",
+          completed_at: new Date(),
         });
     });
   } catch (error) {
@@ -259,12 +361,15 @@ export async function resume(userId: string, id: string) {
 }
 export async function cancel(userId: string, id: string) {
   await atomic(async (tx) => {
-    const current = await getOwned("app_jobs", id, userId, tx);
-    if (current.status !== "completed")
-      tx.update(ref("app_jobs", id), {
-        status: "cancelled",
-        updated_at: new Date(),
-      });
+    const current = await getOwned("app_jobs", id, userId, tx),
+      op = await get("app_operations", id, tx);
+    if (current.status === "completed") return;
+    tx.update(ref("app_jobs", id), {
+      status: "cancelled",
+      updated_at: new Date(),
+    });
+    // So cleanup stops keeping it for the length of a job.
+    if (op) tx.update(ref("app_operations", id), { status: "cancelled" });
   });
   return {
     ...(await job(userId, id)),

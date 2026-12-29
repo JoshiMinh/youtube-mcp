@@ -29,6 +29,28 @@ vi.mock("../src/server/youtube", () => ({
     analytics = false,
   ) =>
     record("youtube")(user, connection, path, params, method, body, analytics),
+  playlistItems: record("playlistItems", [
+    {
+      id: "item1",
+      snippet: { title: "=Alpha", videoOwnerChannelId: "ch" },
+      contentDetails: { videoId: "v" },
+    },
+  ]),
+}));
+vi.mock("../src/server/playlists/plans", () => ({
+  planEdit: record("planEdit"),
+  planTransfer: record("planTransfer"),
+  planRestore: record("planRestore"),
+}));
+vi.mock("../src/server/playlists/backups", () => ({
+  createBackup: record("createBackup"),
+  listBackups: record("listBackups", []),
+  getBackup: record("getBackup", {
+    backupId: "b",
+    connectionId: "hidden",
+    description: "hidden",
+    items: [{ videoId: "v", title: "T" }],
+  }),
 }));
 vi.mock("../src/server/operations", () => ({
   propose: record("propose"),
@@ -116,6 +138,28 @@ const cases: [string, object][] = [
   ["get_job", { jobId: uuid }],
   ["resume_job", { jobId: uuid }],
   ["cancel_job", { jobId: uuid }],
+  ["resume_job", { jobId: uuid, skipFailed: true }],
+  ["set_video_rating", { ...change, videoIds: ["a", "b"], rating: "like" }],
+  ["set_video_rating", { ...change, rating: "like" }],
+  ["analyze_playlists", { connectionId: uuid, playlistIds: ["a", "b"] }],
+  ["export_playlist", { connectionId: uuid, playlistId: "list" }],
+  [
+    "export_playlist",
+    { connectionId: uuid, playlistId: "list", format: "csv" },
+  ],
+  ["edit_playlist", { ...playlist, order: ["item1"] }],
+  [
+    "transfer_playlist_items",
+    { ...change, sourcePlaylistIds: ["a"], newTitle: "N", mode: "copy" },
+  ],
+  ["backup_playlist", { connectionId: uuid, playlistId: "list" }],
+  ["list_playlist_backups", {}],
+  ["list_playlist_backups", { backupId: "b" }],
+  ["restore_playlist", { ...change, backupId: "b" }],
+  ["get_music_metadata", { connectionId: uuid, videoIds: ["a"] }],
+  ["get_music_metadata", { connectionId: uuid, liked: true }],
+  ["get_music_metadata", { connectionId: uuid }],
+  ["find_music_versions", { connectionId: uuid, videoIds: ["a"] }],
 ];
 
 async function run(name: string, args: object) {

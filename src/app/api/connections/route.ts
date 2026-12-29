@@ -24,5 +24,5 @@ export const POST = dashboardPost(async ({ userId }, form) => {
       });
     }
   }
-  return redirect("/credentials");
+  return redirect("/account#credentials");
 });

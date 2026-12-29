@@ -272,7 +272,7 @@ export function DemoPlayer() {
           </div>
         </div>
       </div>
-      <ul className="up-next" aria-label="Choose an example">
+      <ul className="demo-list" aria-label="Choose an example">
         {demos.map((d, i) => (
           <li key={d.title}>
             <button
@@ -280,14 +280,14 @@ export function DemoPlayer() {
               aria-pressed={i === index}
               onClick={() => select(i)}
             >
-              <span className={`thumb thumb-${i + 1}`}>
-                <Logo name={d.logo} size={30} />
-                <span className="duration">{clock(d.duration)}</span>
+              <span className="demo-marker" aria-hidden="true">
+                <Icon name="play" size={14} />
               </span>
-              <span className="up-next-text">
+              <span className="demo-list-text">
                 <strong>{d.title}</strong>
                 <span>{i === index ? "Now showing" : d.summary}</span>
               </span>
+              <span className="demo-length">{clock(d.duration)}</span>
             </button>
           </li>
         ))}

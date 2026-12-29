@@ -101,6 +101,30 @@ export type GoogleResult = {
   nextPageToken?: string;
   [key: string]: any;
 };
+// Rejections a user or a job can act on, by Google's reason code.
+const knownReasons: Record<string, [string, string]> = {
+  rateLimitExceeded: [
+    "rate_limited",
+    "YouTube is limiting requests. Wait a minute, then retry.",
+  ],
+  userRateLimitExceeded: [
+    "rate_limited",
+    "YouTube is limiting requests. Wait a minute, then retry.",
+  ],
+  manualSortRequired: [
+    "manual_sort_required",
+    "Set this playlist to manual sorting in YouTube, then retry.",
+  ],
+  videoNotFound: ["video_not_found", "That video is unavailable."],
+  videoAlreadyInPlaylist: [
+    "duplicate_video",
+    "YouTube refused to add that video to the playlist a second time.",
+  ],
+  playlistContainsMaximumNumberOfVideos: [
+    "playlist_full",
+    "The playlist has reached YouTube’s size limit.",
+  ],
+};
 export async function youtube(
   userId: string,
   connectionId: string | undefined,
@@ -200,6 +224,8 @@ export async function youtube(
         "Google may have applied this change. Reconcile before retrying.",
         503,
       );
+    const known = knownReasons[reason];
+    if (known) throw new AppError(known[0], known[1]);
     throw new AppError(
       "youtube_error",
       `YouTube rejected the request (${reason || response.status}). Check ownership, availability, and Google permissions.`,

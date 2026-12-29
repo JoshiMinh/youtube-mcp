@@ -24,7 +24,14 @@ export async function GET(request: Request) {
       [["created_at", "<", new Date(Date.now() - 6 * 86400000)]],
       400,
     ))
-      await deleteOperation(op.id);
+      // A started job is kept until it expires, to be resumed after limits reset.
+      if (
+        op.status !== "running" ||
+        new Date(op.expires_at).getTime() <= now.getTime()
+      )
+        await deleteOperation(op.id);
+    await removeWhere("app_backups", [["expires_at", "<", now]]);
+    await removeWhere("app_matches", [["expires_at", "<", now]]);
     await removeWhere("app_direct_requests", [
       ["created_at", "<", new Date(Date.now() - 7 * 86400000)],
     ]);

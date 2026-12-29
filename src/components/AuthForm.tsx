@@ -22,7 +22,7 @@ export function AuthForm({
       } else {
         const r = await authClient.signIn.social({
           provider: "google",
-          callbackURL: "/dashboard",
+          callbackURL: "/account",
         });
         if (r.error) throw new Error(r.error.message);
       }
@@ -33,7 +33,7 @@ export function AuthForm({
     }
   };
   return (
-    <div className="auth-form">
+    <div className={consent ? "auth-form consent" : "auth-form"}>
       {!consent && (
         <label className="checkbox">
           <input
@@ -42,8 +42,11 @@ export function AuthForm({
             form="sign-in-form"
             id="privacy-consent"
           />
-          I agree to the <a href="/privacy">privacy policy</a> and{" "}
-          <a href="/terms">terms</a>.
+          {/* One flex item, so the sentence keeps normal word spacing. */}
+          <span>
+            I agree to the <a href="/privacy">privacy policy</a> and{" "}
+            <a href="/terms">terms</a>.
+          </span>
         </label>
       )}
       <form

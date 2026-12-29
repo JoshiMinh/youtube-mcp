@@ -63,6 +63,8 @@ export async function disconnect(userId: string, id: string) {
   for (const op of operations) await deleteOperation(op.id);
   await removeWhere("app_direct_requests", [["user_id", "==", userId]]);
   await removeWhere("app_connection_keys", [["connection_id", "==", id]]);
+  await removeWhere("app_backups", [["connection_id", "==", id]]);
+  await removeWhere("app_matches", [["connection_id", "==", id]]);
   await flushRevocations();
 }
 export async function deleteAccount(userId: string) {
@@ -83,6 +85,8 @@ export async function deleteAccount(userId: string) {
     "app_jobs",
     "app_job_steps",
     "app_direct_requests",
+    "app_backups",
+    "app_matches",
     "app_google_states",
     "app_usage",
     "app_quota",

@@ -6,8 +6,8 @@ export default function Docs() {
   return (
     <>
       <PageHeading
-        title="A connection you can understand."
-        description="Setup, permissions, and the boundaries of the official YouTube APIs."
+        title="Docs"
+        description="Setup, permissions, and the limits of the official YouTube APIs."
       />
       <div className="docs-layout">
         <nav className="docs-toc" aria-label="Documentation sections">
@@ -16,6 +16,7 @@ export default function Docs() {
             ["connectors", "MCP clients"],
             ["permissions", "Permissions"],
             ["playlists", "Playlist jobs"],
+            ["music", "Music"],
             ["self-host", "Self-hosting"],
             ["limits", "API limits"],
             ["support", "Support"],
@@ -35,14 +36,15 @@ export default function Docs() {
                 to Google’s test-user list.
               </li>
               <li>
-                Open <Link href="/credentials">Accounts & credentials</Link> and
-                connect YouTube. Start with read access; add write or analytics
-                permissions when needed.
+                Open{" "}
+                <Link href="/account#credentials">Accounts & credentials</Link>{" "}
+                and connect YouTube. Start with read access; add write or
+                analytics permissions when needed.
               </li>
               <li>
                 Copy <code>{appUrl()}/mcp</code> from{" "}
-                <Link href="/connect">Connect an assistant</Link>. Add it as a
-                custom remote MCP connection and use OAuth.
+                <Link href="/account#connect">Connect your assistant</Link>. Add
+                it as a custom remote MCP connection and use OAuth.
               </li>
               <li>
                 Ask the assistant to show your connected channels, then list
@@ -53,10 +55,9 @@ export default function Docs() {
             <p>
               The operator configures Cloud Firestore, Google OAuth, encryption
               keys, a privacy contact, and the pilot email list as server-only
-              environment variables. Run auth migrations before application
-              migrations. The repository’s <code>.env.example</code> and README
-              contain the exact commands. An unconfigured instance shows setup
-              guidance and disables account access.
+              environment variables. The repository’s <code>.env.example</code>{" "}
+              and README contain the exact commands. An unconfigured instance
+              shows setup guidance and disables account access.
             </p>
           </section>
           <section id="connectors">
@@ -80,28 +81,37 @@ export default function Docs() {
               current setup UI instead of guessing them.
             </p>
             <h3>Common connection errors</h3>
-            <ul>
-              <li>
-                <strong>setup_required:</strong> The operator must finish the
-                database and Google configuration.
-              </li>
-              <li>
-                <strong>unauthorized:</strong> Sign in again with the invited
-                account, then reconnect the assistant.
-              </li>
-              <li>
-                <strong>insufficient_scope:</strong> Reauthorize the connector
-                with the required app permission.
-              </li>
-              <li>
-                <strong>google_scope_required:</strong> Enable the relevant
-                Google capability in Accounts & credentials.
-              </li>
-              <li>
-                <strong>quota_exhausted:</strong> Resume after the Pacific daily
-                reset or ask the operator to inspect Google’s project quota.
-              </li>
-            </ul>
+            <dl className="error-list">
+              {[
+                [
+                  "setup_required",
+                  "The operator must finish the database and Google configuration.",
+                ],
+                [
+                  "unauthorized",
+                  "Sign in again with the invited account, then reconnect the assistant.",
+                ],
+                [
+                  "insufficient_scope",
+                  "Reauthorize the connector with the required app permission.",
+                ],
+                [
+                  "google_scope_required",
+                  "Enable the relevant Google capability in Accounts & credentials.",
+                ],
+                [
+                  "quota_exhausted",
+                  "Resume after the Pacific daily reset or ask the operator to inspect Google’s project quota.",
+                ],
+              ].map(([code, fix]) => (
+                <div key={code}>
+                  <dt>
+                    <code>{code}</code>
+                  </dt>
+                  <dd>{fix}</dd>
+                </div>
+              ))}
+            </dl>
           </section>
           <section id="permissions">
             <h2>Permission to act is yours</h2>
@@ -134,27 +144,59 @@ export default function Docs() {
           <section id="playlists">
             <h2>Playlist jobs that remember their place</h2>
             <p>
-              Sort by title, date added, or source channel name. Deduplicate by
-              video ID. Merge into a new private playlist while preserving every
-              source.
+              Ask the assistant to move, insert, replace or remove items, set
+              any order, or copy, move and sync videos between playlists. Sort
+              by up to three fields, remove duplicate or unavailable videos,
+              compare playlists, or export one as JSON or CSV. Replacing a video
+              keeps its position, and merging preserves every source.
             </p>
             <p>
               The assistant first creates a preview. You review it in the
               dashboard, approve it, and start the job. Each request runs a
               bounded chunk. At a quota or execution limit, progress is saved.
-              Resume explicitly through the dashboard or assistant.
+              Resume explicitly through the dashboard or assistant. A started
+              job stays resumable for 30 days.
             </p>
             <p>
               YouTube writes are not transactional. Cancellation stops future
               steps; completed changes remain and a request already in flight
-              may finish. If a response is lost, the job stops as uncertain.
-              Inspect the affected YouTube resource and create a fresh plan
-              after reconciling the change.
+              may finish. If a response is lost, the job stops as uncertain;
+              resuming reads YouTube first and repeats a write only when that is
+              safe. If YouTube rejects a step, you can skip it and finish the
+              rest. A finished job is checked against YouTube.
+            </p>
+            <h3>Backups and rollback</h3>
+            <p>
+              A playlist that will lose or move videos is backed up when its job
+              starts, and you can ask for a backup at any time. Backups last 30
+              days. Restoring one is a new approved job: unavailable videos
+              cannot return, and videos added again get new item IDs and dates.
             </p>
             <p>
+              Positions can only be set on playlists sorted manually in YouTube.
               A changed playlist or expired approval requires a fresh preview.
-              This pilot caps organization previews and jobs at 2,000 items or
-              changes.
+              One job holds at most 2,000 changes and must fit within 30 days of
+              your daily allowance.
+            </p>
+          </section>
+          <section id="music">
+            <h2>Songs and versions</h2>
+            <p>
+              The assistant can scan a whole playlist and sort it into official
+              audio, music videos, lyric videos, live versions and more, with
+              artist and title read from video titles and label credits.
+            </p>
+            <p>
+              To convert a playlist between audio and video, it searches for an
+              official upload of each song and rates each match high, medium or
+              low. You choose the replacements, review them in the dashboard,
+              and can write them to a new playlist so the original stays as it
+              is. Each new song uses one search from your daily allowance, and
+              results are saved for 30 days.
+            </p>
+            <p>
+              Matches are estimates: YouTube’s API has no recording ID or
+              official-artist field. Nothing is replaced until you approve it.
             </p>
           </section>
           <section id="self-host">
@@ -208,7 +250,8 @@ export default function Docs() {
             <ul>
               <li>
                 Watch History, Watch Later, and a general YouTube Music library
-                API are unsupported.
+                API are unsupported. “Liked songs” means liked videos in the
+                Music category.
               </li>
               <li>
                 Private creator analytics require channel authorization;
