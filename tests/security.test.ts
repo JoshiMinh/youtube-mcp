@@ -13,7 +13,6 @@ import {
   publicAddress,
   safeMetadataFetch,
 } from "../src/server/metadata-fetch";
-import { quotaDay } from "../src/server/quota";
 import { expectedSnapshots } from "../src/server/jobs";
 import { tools, executeTool } from "../src/server/tools";
 beforeAll(() => {
@@ -110,13 +109,6 @@ describe("request and metadata boundaries", () => {
     await expect(
       safeMetadataFetch("https://user:pass@example.com/meta"),
     ).rejects.toThrow();
-  });
-});
-describe("quota calendar", () => {
-  it("resets at Pacific midnight in standard and daylight time", () => {
-    expect(quotaDay(new Date("2026-12-26T07:59:59Z"))).toBe("2026-12-25");
-    expect(quotaDay(new Date("2026-12-26T08:00:00Z"))).toBe("2026-12-26");
-    expect(quotaDay(new Date("2026-07-01T06:59:59Z"))).toBe("2026-06-30");
   });
 });
 describe("job reconciliation", () => {

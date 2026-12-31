@@ -18,7 +18,7 @@ beforeAll(async () => {
     "test-auth-secret-that-is-long-and-not-a-real-credential";
   process.env.GOOGLE_CLIENT_ID = "test.apps.googleusercontent.com";
   process.env.GOOGLE_CLIENT_SECRET = "test-only";
-  process.env.PILOT_EMAILS = "pilot@example.com";
+  process.env.OWNER_EMAIL = "pilot@example.com";
   process.env.TOKEN_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString("base64");
   process.env.OPERATOR_EMAIL = "operator@example.com";
   if (!process.env.FIRESTORE_EMULATOR_HOST)
@@ -203,6 +203,18 @@ it("serves stateless MCP initialization, discovery, and a read tool", async () =
       expect(result.result.tools.length).toBeGreaterThanOrEqual(30);
     if (method === "tools/call")
       expect(result.result.isError, JSON.stringify(result)).not.toBe(true);
+  }
+});
+it("rejects a previously authorized user when that user is not the owner", async () => {
+  vi.stubEnv("OWNER_EMAIL", "new-owner@example.com");
+  try {
+    const request = new Request(`${origin}/mcp`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    await expect(mcpIdentity(request)).rejects.toThrow("restricted to the owner");
+  } finally {
+    vi.unstubAllEnvs();
   }
 });
 it("observes removed consent immediately", async () => {

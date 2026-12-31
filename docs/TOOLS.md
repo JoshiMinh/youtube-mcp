@@ -1,6 +1,6 @@
 # Playlist and music tools
 
-Every tool name starts with `youtube_`. Channel tools take `connectionId` from `youtube_get_connection_status`. Changes also take `requestId`, a UUID: retrying the same request returns the same preview.
+Every tool name starts with `youtube_`. Channel tools take `connectionId` from `youtube_get_connection_status`. Changes also take `requestId`, a UUID. Resume unfinished work by job ID or reuse the same request ID and inputs. If a completion response was lost, check YouTube before submitting another write.
 
 ## Inspect
 
@@ -8,21 +8,17 @@ Every tool name starts with `youtube_`. Channel tools take `connectionId` from `
 | ----------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `analyze_playlists`     | `playlistIds` (1–5), `match: video \| song` | Duplicates, unavailable items and, for two or more, common items, items in only one, and which videos are out of order compared with the first |
 | `export_playlist`       | `playlistId`, `format: json \| csv`         | Up to 200 rows a call; follow `nextOffset`                                                                                                     |
-| `list_playlist_backups` | `backupId` (optional)                       | Backups, or the videos in one                                                                                                                  |
 
 ## Change
 
-All of these return a preview for dashboard approval, followed by `start_operation`.
+Writes start immediately and return the result or an unfinished job ID.
 
 | Tool                      | Inputs                                                                                                                          |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `edit_playlist`           | `playlistId` and either `operations` or `order`; `newTitle` writes the result to a new private playlist and leaves the original |
 | `transfer_playlist_items` | `sourcePlaylistIds`, `targetPlaylistId` or `newTitle`, `mode`, optional `itemIds` and `skipExisting`                            |
-| `restore_playlist`        | `backupId`, optional `playlistId` or `newTitle`                                                                                 |
 | `plan_playlist_changes`   | `action: sort \| deduplicate \| merge \| remove_unavailable`; `sortBy` for up to three fields; `match: song`                    |
 | `set_video_rating`        | `videoId`, or `videoIds` to like or unlike many                                                                                 |
-
-`backup_playlist` saves a copy at once and needs no approval.
 
 ### Editing
 
@@ -64,29 +60,25 @@ Unavailable videos are left out and reported.
 
 ### Converting a playlist between audio and video
 
-1. `find_music_versions` with `playlistId` and `prefer: official_audio` or `official_video`. Every item is read. Items already in that format are skipped, and the rest are searched until the day's allowance runs out.
+1. `find_music_versions` with `playlistId` and `prefer: official_audio` or `official_video`. Every item is read. Items already in that format are skipped, and the rest are searched until the request deadline or Google’s quota is reached.
 2. It returns `operations`, the high-confidence replacements, and `proposals`, which also lists the ones for you to decide.
-3. Pass the operations you want to `edit_playlist`, with `newTitle` to keep the original. Its preview shows what each replacement changes. Approve it and start the job.
-4. Run the search again on a later day for what `counts.notSearched` reports. Results are saved for 30 days, so no song is searched twice, and converted items are skipped.
-
-Nothing is replaced without your approval.
+3. Pass the operations you want to `edit_playlist`, with `newTitle` to keep the original. The tool starts applying the chosen replacements.
+4. Use `itemIds` to continue with items that still need a search.
 
 ## Jobs
 
 - A job sends up to 20 writes per request. `resume_job` continues it, and `skipFailed: true` passes over writes YouTube rejects, such as a removed video.
-- Approval expires after 24 hours. A started job stays resumable for 30 days.
-- `get_operation` pages long previews with `offset` and `limit`. `get_job` reports progress and the days of allowance left.
-- A playlist that will lose or move videos is backed up when its job starts.
-- When a job finishes, the service reads YouTube back and records `verified`, `unconfirmed` or `unchecked`. YouTube can lag; `get_job` with `verify: true` checks again.
-- If the response to a write is lost, `resume_job` first reads YouTube. A write that happened is marked done. A move or removal that did not is sent again. An addition is sent again only if it is still missing ten minutes later. Anything else stays `uncertain` for you to review.
+- Unfinished jobs can resume for up to 48 hours. The MCP deletes checkpoints on completion, with scheduled cleanup for expired checkpoints.
+- `get_operation` lists planned steps and `get_job` returns current progress for unfinished work.
+- Completion returns YouTube verification as `verified`, `unconfirmed` or `unchecked`.
+- When a write response is lost, `resume_job` checks YouTube before proceeding. If it cannot confirm an insertion, it reports uncertainty and avoids another insertion.
+
 
 ## Limits
 
-- A write costs 50 quota units. With the default 1,000 units per user per day that is about 20 writes, fewer when reads use some. A change that needs more than 30 days or 2,000 writes is refused.
-- Search has its own allowance, 5 calls per user per day by default. `find_music_versions` uses one per new song, so a 100-song playlist takes about 20 days to search.
+- Google API quotas apply. Split large changes into batches of up to 2,000 mutations per job.
 - Converting in place takes two writes per song; into a new playlist, one.
 - YouTube sets positions only on manually sorted playlists (`manual_sort_required`).
-- A restore is a new job, not a transaction. Unavailable videos cannot return, and re-added videos get new item IDs and dates.
 - No YouTube Music library, Liked Music, Watch Later or History. "Liked songs" are liked videos in the Music category.
 - There is no ISRC or official-artist field, so versions and matches are estimates read from titles, channel names and credits.
 

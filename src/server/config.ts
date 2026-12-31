@@ -24,10 +24,6 @@ export function requireEnv(name: string) {
   if (!value) throw new Error(`Missing server configuration: ${name}`);
   return value;
 }
-export function limit(name: string, fallback: number) {
-  const n = Number(process.env[name]);
-  return Number.isSafeInteger(n) && n > 0 ? n : fallback;
-}
 export const scopes = [
   "youtube:read",
   "youtube:write",

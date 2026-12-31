@@ -1,6 +1,12 @@
 # Approved design
 
-This document records the approved design. See README and SECURITY for implemented pilot limitations and acceptance status.
+## Current owner-only workflow
+
+The hosted service uses Google sign-in and connector OAuth for a single owner. Authorized writes start through MCP and use temporary checkpoints while unfinished. Completion returns a result and removes the checkpoint. Maintenance deletes expired checkpoints and purges activity from the prior workflow. Google API quotas still apply. [Self-hosting and rollout](SELF-HOSTING.md) · [Current tool contracts](TOOLS.md)
+
+## Historical pilot design
+
+The design below describes the earlier multi-user approval pilot.
 
 # Proposed architecture
 

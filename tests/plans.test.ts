@@ -1,11 +1,7 @@
 // Pins the exact write steps a playlist plan proposes.
 import { describe, it, expect, vi } from "vitest";
 import { planPlaylist } from "../src/server/operations";
-import {
-  planEdit,
-  planTransfer,
-  planRestore,
-} from "../src/server/playlists/plans";
+import { planEdit, planTransfer } from "../src/server/playlists/plans";
 import { applyStep, type Results } from "../src/server/steps";
 
 const saved = vi.hoisted(() => ({ data: undefined as any }));
@@ -16,18 +12,6 @@ vi.mock("../src/server/store", () => ({
     saved.data = data;
     return { id: "op" };
   },
-}));
-vi.mock("../src/server/playlists/backups", () => ({
-  getBackup: async () => ({
-    connectionId: "connection",
-    playlistId: "list",
-    title: "Old",
-    description: "",
-    items: ["a", "b", "gone", "d"].map((videoId) => ({
-      videoId,
-      title: videoId,
-    })),
-  }),
 }));
 vi.mock("../src/server/youtube", () => {
   const item = (id: string, videoId: string, title: string) => ({
@@ -108,7 +92,7 @@ function outcome() {
 }
 const target = { requestId: undefined as any, sourcePlaylistIds: ["other"] };
 
-describe("edit, transfer and restore plans", () => {
+describe("edit and transfer plans", () => {
   it("replaces a video in place and rejects an unavailable one", async () => {
     const edit = (videoId: string) =>
       planEdit("user", "connection", {
@@ -152,16 +136,5 @@ describe("edit, transfer and restore plans", () => {
     expect(saved.data.steps).toHaveLength(3);
     expect(saved.data.steps[0].body.status.privacyStatus).toBe("private");
     expect(saved.data.snapshot).toEqual([]);
-  });
-  it("restores a backup, reporting what cannot come back", async () => {
-    const result = await planRestore("user", "connection", {
-      requestId: undefined as any,
-      backupId: "backup",
-    });
-    expect(result).toMatchObject({ cannotRestore: 1 });
-    expect(outcome()).toEqual({ list: ["a", "b", "d"] });
-    expect(saved.data.summary).toContain(
-      "Cannot restore unavailable video “gone”",
-    );
   });
 });

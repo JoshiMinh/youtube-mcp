@@ -21,18 +21,17 @@ export default function Terms() {
           </p>
           <h2>Changes to YouTube</h2>
           <p>
-            You are responsible for the requests you make and changes you
-            approve. Individual requested playlist additions, likes, and
-            subscriptions can execute directly. Sensitive changes require
-            dashboard review. API operations may partially complete;
-            cancellation and failure do not guarantee rollback.
+            You are responsible for the changes you request through an
+            authorized assistant. YouTube operations can partially complete.
+            Cancellation stops future steps, and already completed steps stay on
+            YouTube.
           </p>
-          <h2>Pilot and availability</h2>
+          <h2>Availability</h2>
           <p>
-            The hosted service is an invited pilot operating within free service
-            limits. It can pause, change, or become unavailable. Google
-            authorization, quotas, client permissions, and platform review can
-            restrict functionality.
+            The private hosted service operates within free service limits. It
+            can pause, change, or become unavailable. Google authorization,
+            quotas, client permissions, and platform review can restrict
+            functionality.
           </p>
           <h2>Open-source software</h2>
           <p>

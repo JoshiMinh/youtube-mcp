@@ -73,11 +73,10 @@ export function Footer() {
           <Brand />
           <p>
             Connect your YouTube account to the assistant you already use, over
-            MCP. Search, tidy playlists and check your channel, with your
-            approval before deletions and bulk changes.
+            MCP. Search, tidy playlists and check your channel.
           </p>
           <p>
-            Hosted access is invite only.{" "}
+            Hosted access is private to the owner.{" "}
             <Link href="/docs#support">Get support</Link>
           </p>
         </div>

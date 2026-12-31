@@ -6,6 +6,8 @@ import { writeTools } from "./write";
 import { workflowTools } from "./workflow";
 import { playlistTools } from "./playlists";
 import { musicTools } from "./music";
+import { start } from "../jobs";
+import { unfinishedOperation } from "../operations";
 
 export const tools = [
   ...readTools,
@@ -25,5 +27,25 @@ export async function executeTool(
   if (!tool)
     throw new AppError("unknown_tool", "Choose a tool from the directory.");
   requireScope(identity, tool.scope);
-  return tool.run(identity, tool.input.parse(args));
+  const input = tool.input.parse(args);
+  if (tool.scope === "youtube:write") {
+    const existing = await unfinishedOperation(
+      identity.userId,
+      name.slice("youtube_".length),
+      input,
+    );
+    if (existing) return start(identity.userId, existing.id);
+  }
+  const result = await tool.run(identity, input);
+  if (
+    result &&
+    typeof result === "object" &&
+    "status" in result &&
+    result.status === "ready" &&
+    "operationId" in result &&
+    typeof result.operationId === "string"
+  ) {
+    return { ...result, ...(await start(identity.userId, result.operationId)) };
+  }
+  return result;
 }

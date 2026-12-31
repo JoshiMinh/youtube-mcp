@@ -1,10 +1,8 @@
-// Playlist inspection, editing, transfer, backup and restore.
+// Playlist inspection, editing, transfer, and transfer.
 import { z } from "zod";
-import { planEdit, planTransfer, planRestore } from "../playlists/plans";
+import { planEdit, planTransfer } from "../playlists/plans";
 import { compare, duplicates } from "../playlists/arrange";
 import { loadItems, withDetails } from "../playlists/items";
-import { createBackup, listBackups, getBackup } from "../playlists/backups";
-import { ownedPlaylist } from "../operations";
 import { id, connected, request, tool } from "./define";
 
 const offset = z.number().int().min(0).default(0);
@@ -172,7 +170,7 @@ export const playlistTools = [
   tool("edit_playlist", {
     title: "Edit playlist items",
     description:
-      "Use this to move, insert, replace or remove items, or to set any order. Replace keeps the position. Give operations, applied in turn, or order: the listed item IDs take those items’ places in the listed order. newTitle writes the result to a new private playlist instead. Requires dashboard approval.",
+      "Use this to move, insert, replace or remove items, or to set any order. Replace keeps the position. Give operations, applied in turn, or order: the listed item IDs take those items’ places in the listed order. newTitle writes the result to a new private playlist instead.",
     scope: "youtube:write",
     destructive: true,
     input: {
@@ -187,7 +185,7 @@ export const playlistTools = [
   tool("transfer_playlist_items", {
     title: "Transfer playlist videos",
     description:
-      "Use this to copy or move videos between playlists, or to keep one in step with others. add_missing adds only absent videos; mirror also removes and reorders to match the sources; match_order only reorders shared videos. Requires dashboard approval.",
+      "Use this to copy or move videos between playlists, or to keep one in step with others. add_missing adds only absent videos; mirror also removes and reorders to match the sources; match_order only reorders shared videos.",
     scope: "youtube:write",
     destructive: true,
     input: {
@@ -204,53 +202,5 @@ export const playlistTools = [
       skipExisting: z.boolean().default(true),
     },
     run: ({ userId }, a) => planTransfer(userId, a.connectionId, a),
-  }),
-  tool("backup_playlist", {
-    title: "Back up playlist",
-    description:
-      "Use this to save a copy of one of your playlists for 30 days. Jobs that remove, move or replace items also save one before they start.",
-    scope: "jobs:manage",
-    input: { ...connected, playlistId: id },
-    run: async ({ userId }, a) => {
-      await ownedPlaylist(userId, a.connectionId, a.playlistId);
-      return createBackup(userId, a.connectionId, a.playlistId, "manual");
-    },
-  }),
-  tool("list_playlist_backups", {
-    title: "Playlist backups",
-    description:
-      "Use this to list saved playlist backups, or pass backupId to read the videos in one.",
-    input: {
-      backupId: id.optional(),
-      offset,
-      limit: z.number().int().min(1).max(200).default(100),
-    },
-    run: async ({ userId }, a) => {
-      if (!a.backupId)
-        return window(await listBackups(userId), a.offset, a.limit);
-      const { items, connectionId, description, ...backup } = await getBackup(
-        userId,
-        a.backupId,
-      );
-      return { ...backup, videos: window(items, a.offset, a.limit) };
-    },
-  }),
-  tool("restore_playlist", {
-    title: "Restore playlist",
-    description:
-      "Use this to preview returning a playlist to a saved backup, or rebuilding it as a new one. Unavailable videos cannot be restored. Requires dashboard approval.",
-    scope: "youtube:write",
-    destructive: true,
-    input: {
-      ...request,
-      backupId: id,
-      playlistId: id
-        .optional()
-        .describe("Defaults to the playlist that was backed up."),
-      newTitle: title
-        .optional()
-        .describe("Restores into a new private playlist instead."),
-    },
-    run: ({ userId }, a) => planRestore(userId, a.connectionId, a),
   }),
 ];

@@ -3,8 +3,7 @@ import { PageHeading } from "@/components/Shell";
 import { SetupNotice } from "@/components/SetupNotice";
 import { ConnectionGuide } from "@/components/ConnectionGuide";
 import { AccountView } from "@/components/account/AccountView";
-import { activity, connections, viewer } from "@/server/dashboard";
-import { usage } from "@/server/quota";
+import { connections, viewer } from "@/server/dashboard";
 import { appUrl } from "@/server/config";
 export const dynamic = "force-dynamic";
 const notices: Record<string, string> = {
@@ -45,8 +44,8 @@ export default async function Account({
               <div className="panel-body">
                 <h2>Sign in to see your account</h2>
                 <p className="muted">
-                  Channels, approvals and usage appear after you sign in with an
-                  invited Google account.
+                  Sign in with the owner’s Google account to manage channels and
+                  assistant access.
                 </p>
                 <Link href="/sign-in" className="button primary">
                   Sign in
@@ -57,20 +56,11 @@ export default async function Account({
         </div>
       </>
     );
-  const [accounts, recent, counts] = await Promise.all([
-    connections(identity.userId),
-    activity(identity.userId),
-    usage(identity.userId),
-  ]);
+  const accounts = await connections(identity.userId);
   return (
     <>
       {heading}
-      <AccountView
-        accounts={accounts}
-        recent={recent}
-        counts={counts}
-        origin={appUrl()}
-      />
+      <AccountView accounts={accounts} origin={appUrl()} />
     </>
   );
 }

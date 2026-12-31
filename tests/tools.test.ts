@@ -40,21 +40,10 @@ vi.mock("../src/server/youtube", () => ({
 vi.mock("../src/server/playlists/plans", () => ({
   planEdit: record("planEdit"),
   planTransfer: record("planTransfer"),
-  planRestore: record("planRestore"),
-}));
-vi.mock("../src/server/playlists/backups", () => ({
-  createBackup: record("createBackup"),
-  listBackups: record("listBackups", []),
-  getBackup: record("getBackup", {
-    backupId: "b",
-    connectionId: "hidden",
-    description: "hidden",
-    items: [{ videoId: "v", title: "T" }],
-  }),
 }));
 vi.mock("../src/server/operations", () => ({
-  propose: record("propose"),
-  directWrite: record("directWrite"),
+  unfinishedOperation: record("unfinishedOperation", null),
+  propose: record("propose", { status: "ready", operationId: "op" }),
   planPlaylist: record("planPlaylist"),
   operation: record("operation", { id: "op", expires_at: "later" }),
   ownedPlaylist: async (...args: unknown[]) => {
@@ -67,7 +56,7 @@ vi.mock("../src/server/operations", () => ({
   },
 }));
 vi.mock("../src/server/jobs", () => ({
-  start: record("start"),
+  start: record("start", { status: "completed", id: "op" }),
   job: record("job"),
   resume: record("resume"),
   cancel: record("cancel"),
@@ -76,7 +65,6 @@ vi.mock("../src/server/store", () => ({
   listOwned: record("listOwned", [{ id: "c", title: "T", secret: "no" }]),
   getOwned: record("getOwned", { id: "c", scopes: [], secret: "no" }),
 }));
-vi.mock("../src/server/quota", () => ({ usage: record("usage", []) }));
 
 const uuid = "11111111-1111-4111-8111-111111111111";
 const identity = {
@@ -107,7 +95,6 @@ const cases: [string, object][] = [
   ],
   ["get_connection_status", {}],
   ["get_permissions", { connectionId: uuid }],
-  ["get_usage", {}],
   ["create_playlist", { ...change, title: "New" }],
   ["create_playlist", { ...change, title: "New", visibility: "public" }],
   [
@@ -152,10 +139,6 @@ const cases: [string, object][] = [
     "transfer_playlist_items",
     { ...change, sourcePlaylistIds: ["a"], newTitle: "N", mode: "copy" },
   ],
-  ["backup_playlist", { connectionId: uuid, playlistId: "list" }],
-  ["list_playlist_backups", {}],
-  ["list_playlist_backups", { backupId: "b" }],
-  ["restore_playlist", { ...change, backupId: "b" }],
   ["get_music_metadata", { connectionId: uuid, videoIds: ["a"] }],
   ["get_music_metadata", { connectionId: uuid, liked: true }],
   ["get_music_metadata", { connectionId: uuid }],
@@ -199,7 +182,7 @@ describe("tool behaviour", () => {
   it.each(cases)("%s makes the same calls", async (name, args) => {
     expect(await run(name, args)).toMatchSnapshot();
   });
-  it("asks for approval when the playlist is not private", async () => {
+  it("starts a requested change to a public playlist directly", async () => {
     state.privacy = "public";
     expect(
       await run("add_playlist_items", { ...playlist, videoIds: ["a"] }),

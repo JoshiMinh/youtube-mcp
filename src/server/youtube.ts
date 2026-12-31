@@ -2,7 +2,6 @@ import { OAuth2Client } from "google-auth-library";
 import { getOwned, update, atomic, ref } from "./store";
 import { appUrl, requireEnv } from "./config";
 import { seal, unseal } from "./security";
-import { reserve } from "./quota";
 import { AppError } from "./errors";
 export type Connection = {
   id: string;
@@ -173,12 +172,6 @@ export async function youtube(
       "Select an owned Google connection.",
       403,
     );
-  await reserve(
-    userId,
-    path === "search" ? "search" : "general",
-    path === "search" || method === "GET" ? 1 : 50,
-    `${path}.${method}`,
-  );
   const url = new URL(
     analytics
       ? `https://youtubeanalytics.googleapis.com/v2/${path}`

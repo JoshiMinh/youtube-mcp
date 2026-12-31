@@ -7,6 +7,7 @@ import {
 } from "@/server/accounts";
 import { accessToken, connection } from "@/server/youtube";
 import { AppError } from "@/server/errors";
+import { purgeLegacyActivity } from "@/server/activity-retention";
 export const maxDuration = 60;
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -19,31 +20,24 @@ export async function GET(request: Request) {
     await flushRevocations();
     const now = new Date();
     await removeWhere("app_google_states", [["expires_at", "<", now]]);
+    const legacyActivityPurged = await purgeLegacyActivity();
+    const expired = new Date(now.getTime() - 75_000);
     for (const op of await list(
       "app_operations",
-      [["created_at", "<", new Date(Date.now() - 6 * 86400000)]],
-      400,
+      [["expires_at", "<=", expired]],
+      100,
     ))
-      // A started job is kept until it expires, to be resumed after limits reset.
+      await deleteOperation(op.id);
+    for (const job of await list(
+      "app_jobs",
+      [["status", "in", ["completed", "cancelled"]]],
+      100,
+    ))
       if (
-        op.status !== "running" ||
-        new Date(op.expires_at).getTime() <= now.getTime()
+        !job.lease_until ||
+        new Date(job.lease_until).getTime() <= now.getTime()
       )
-        await deleteOperation(op.id);
-    await removeWhere("app_backups", [["expires_at", "<", now]]);
-    await removeWhere("app_matches", [["expires_at", "<", now]]);
-    await removeWhere("app_direct_requests", [
-      ["created_at", "<", new Date(Date.now() - 7 * 86400000)],
-    ]);
-    await removeWhere("app_usage", [
-      ["created_at", "<", new Date(Date.now() - 30 * 86400000)],
-    ]);
-    await removeWhere("app_quota", [
-      ["created_at", "<", new Date(Date.now() - 31 * 86400000)],
-    ]);
-    await removeWhere("app_request_limits", [
-      ["minute", "<", Math.floor(Date.now() / 60000) - 120],
-    ]);
+        await deleteOperation(job.id);
     for (const c of await list(
       "app_connections",
       [["last_validated_at", "<", new Date(Date.now() - 86400000)]],
@@ -57,7 +51,7 @@ export async function GET(request: Request) {
       }
     }
     await ref("app_maintenance", "daily").set({ last_success_at: now });
-    return Response.json({ ok: true });
+    return Response.json({ ok: true, legacyActivityPurged });
   } catch {
     return Response.json(
       {

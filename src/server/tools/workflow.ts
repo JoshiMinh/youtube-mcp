@@ -1,7 +1,7 @@
-// Tools for approved operations and the jobs that carry them out.
+// Tools for inspecting and resuming unfinished changes.
 import { z } from "zod";
 import { operation } from "../operations";
-import { start, job, resume, cancel, verify } from "../jobs";
+import { start, job, resume, cancel } from "../jobs";
 import { tool } from "./define";
 
 const operationId = z.uuid();
@@ -23,7 +23,7 @@ export const workflowTools = [
   tool("get_operation", {
     title: "Operation preview",
     description:
-      "Use this to inspect a pending operation and its exact changes. Long operations are paged with offset. Approval only happens in the account dashboard.",
+      "Use this to inspect an unfinished operation and its steps. Long operations are paged with offset.",
     input: {
       operationId,
       offset: z.number().int().min(0).default(0),
@@ -49,9 +49,9 @@ export const workflowTools = [
     },
   }),
   tool("start_operation", {
-    title: "Start approved changes",
-    description:
-      "Use this after the user approves the operation in the dashboard. Repeated calls reuse the existing job.",
+    hidden: true,
+    title: "Continue unfinished changes",
+    description: "Use an operation ID to continue unfinished work.",
     scope: "jobs:manage",
     destructive: true,
     input: { operationId },
@@ -59,11 +59,9 @@ export const workflowTools = [
   }),
   tool("get_job", {
     title: "Playlist job status",
-    description:
-      "Use this to inspect saved progress and partial results. A finished job records whether YouTube shows the changes; verify=true checks again.",
+    description: "Use this to inspect a job while it is unfinished.",
     input: { jobId, verify: z.boolean().optional() },
-    run: ({ userId }, a) =>
-      a.verify ? verify(userId, a.jobId) : job(userId, a.jobId),
+    run: ({ userId }, a) => job(userId, a.jobId),
   }),
   tool("resume_job", {
     title: "Resume a paused job",

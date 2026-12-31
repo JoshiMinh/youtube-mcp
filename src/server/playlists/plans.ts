@@ -1,4 +1,4 @@
-// Turns an edit, transfer or restore into a preview the owner approves.
+// Builds resumable changes for playlist edits and transfers.
 import { propose, ownedPlaylist, type Step } from "../operations";
 import { newPrivatePlaylist, remove } from "../steps";
 import { AppError } from "../errors";
@@ -12,7 +12,6 @@ import {
   type Operation,
 } from "./arrange";
 import { loadItems, loadVideos } from "./items";
-import { getBackup } from "./backups";
 import { describeSong, type Song } from "../music";
 
 const formats: Record<Song["format"], string> = {
@@ -100,7 +99,7 @@ export async function planEdit(
   return propose(
     userId,
     connectionId,
-    "playlist_edit",
+    "edit_playlist",
     input,
     steps,
     [snapshot(playlistId, items)],
@@ -141,7 +140,7 @@ async function planCopy(
   return propose(
     userId,
     connectionId,
-    "playlist_edit",
+    "edit_playlist",
     input,
     steps,
     [],
@@ -265,91 +264,11 @@ export async function planTransfer(
   const proposal = await propose(
     userId,
     connectionId,
-    `playlist_${mode}`,
+    "transfer_playlist_items",
     input,
     steps,
     snapshots,
     summary,
   );
   return { ...proposal, leftOutUnavailable: unavailable.length };
-}
-
-export async function planRestore(
-  userId: string,
-  connectionId: string,
-  input: {
-    requestId: string;
-    backupId: string;
-    playlistId?: string;
-    newTitle?: string;
-  },
-) {
-  const backup = await getBackup(userId, input.backupId);
-  if (backup.connectionId !== connectionId)
-    throw new AppError(
-      "wrong_connection",
-      "Restore this backup with the channel it was taken from.",
-    );
-  let playlistId = input.newTitle
-    ? undefined
-    : (input.playlistId ?? backup.playlistId);
-  if (playlistId)
-    try {
-      await ownedPlaylist(userId, connectionId, playlistId);
-    } catch (error) {
-      // The original was deleted, so restore into a new playlist.
-      if (
-        input.playlistId ||
-        !(error instanceof AppError && error.code === "not_owned")
-      )
-        throw error;
-      playlistId = undefined;
-    }
-  const current = playlistId
-    ? await loadItems(userId, connectionId, playlistId)
-    : [];
-  const available = await loadVideos(
-    userId,
-    connectionId,
-    backup.items.map((x) => x.videoId),
-  );
-  const have = new Map<string, string[]>();
-  for (const item of current)
-    have.set(item.videoId, [...(have.get(item.videoId) || []), item.id]);
-  const lost: string[] = [];
-  const target = backup.items.flatMap(({ videoId, title }): Entry[] => {
-    const itemId = have.get(videoId)?.shift();
-    if (itemId) return [{ itemId }];
-    if (available.has(videoId)) return [{ videoId, title }];
-    lost.push(title || videoId);
-    return [];
-  });
-  const steps: Step[] = [];
-  const title = input.newTitle || backup.title || "Restored playlist";
-  if (!playlistId)
-    steps.push(newPrivatePlaylist(title, backup.description || undefined));
-  const { summary } = arrange(
-    playlistId ?? "$newPlaylist",
-    current,
-    target,
-    steps,
-  );
-  if (!steps.length) return nothing;
-  if (!playlistId) summary.unshift(`Create private playlist “${title}”`);
-  for (const name of lost)
-    summary.push(`Cannot restore unavailable video “${name}”`);
-  if (summary.length)
-    summary.push(
-      "Videos that are added again get new item IDs and added dates.",
-    );
-  const proposal = await propose(
-    userId,
-    connectionId,
-    "playlist_restore",
-    input,
-    steps,
-    playlistId ? [snapshot(playlistId, current)] : [],
-    summary,
-  );
-  return { ...proposal, cannotRestore: lost.length };
 }

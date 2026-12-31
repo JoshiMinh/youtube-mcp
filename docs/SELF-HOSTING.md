@@ -14,13 +14,11 @@ Run this Next.js application on Vercel or another Node.js host with a dedicated 
 | GOOGLE_API_KEY                               | Optional restricted API key for public search only                                                  |
 | TOKEN_ENCRYPTION_KEY                         | Exactly 32 random bytes, base64 encoded                                                             |
 | CRON_SECRET                                  | Independent random maintenance bearer secret                                                        |
-| PILOT_EMAILS                                 | Comma-separated invited Google emails                                                               |
+| OWNER_EMAIL                                  | Verified Google sign-in email for the sole owner                                                               |
 | OPERATOR_EMAIL                               | Published privacy contact; required to enable account access                                        |
 | DEPLOYMENT_MODE                              | `self-hosted` for operator BYOK or `managed`                                                        |
-| USER_SEARCH_LIMIT / USER_GENERAL_LIMIT       | Per-user daily safeguards                                                                           |
-| PROJECT_SEARCH_LIMIT / PROJECT_GENERAL_LIMIT | Global daily safeguards                                                                             |
 
-Set all variables in Vercel's server environment. For `FIREBASE_SERVICE_ACCOUNT_JSON`, paste the complete JSON object as one secret value; do not upload a credential file to GitHub. Local `.env.local` can contain a single-quoted JSON value on one line. Never prefix secrets with `NEXT_PUBLIC_`. Rotate a compromised key immediately and revoke the old key in IAM after replacing it.
+Set the variables in Vercel’s server environment. Set OWNER_EMAIL explicitly. If omitted, OPERATOR_EMAIL also identifies the owner. For `FIREBASE_SERVICE_ACCOUNT_JSON`, paste the complete JSON object as one secret value; do not upload a credential file to GitHub. Local `.env.local` can contain a single-quoted JSON value on one line. Never prefix secrets with `NEXT_PUBLIC_`. Rotate a compromised key immediately and revoke the old key in IAM after replacing it.
 
 On Google-hosted infrastructure, application default credentials can be used instead with an attached least-privilege identity and `FIREBASE_USE_ADC=true`. For local ADC, `GOOGLE_APPLICATION_CREDENTIALS` points to a protected file outside the repository. Never set `FIRESTORE_EMULATOR_HOST` in production.
 
@@ -34,16 +32,16 @@ On Google-hosted infrastructure, application default credentials can be used ins
 
 The deny-all Firestore rules block direct browser/mobile access, even for authenticated users. Admin SDK bypasses rules; application ownership checks remain mandatory. Index exclusions keep encrypted tokens and large job/preview payloads out of indexes. Avoid removing the indexed owner, job, connection, and cleanup timestamp fields. Operator CLI credentials are separate from the restricted runtime identity.
 
-Spark has daily read/write/delete limits and storage limits. Jobs pause on errors and retain checkpoints; clients must resume deliberately. Authentication and cleanup also depend on Firestore availability. No automatic upgrades, paid TTL, Cloud Functions, or paid backups are configured. Monitor quota and the `app_maintenance/daily` timestamp; stop invitations if cleanup cannot run. Free tiers do not promise continuous service or managed recovery.
+Spark has daily read/write/delete limits and storage limits. Jobs pause on errors and retain checkpoints; clients must resume deliberately. Authentication and cleanup also depend on Firestore availability. No automatic upgrades, paid TTL, Cloud Functions, or paid backups are configured. Monitor quota and the `app_maintenance/daily` timestamp. Free tiers do not promise continuous service or managed recovery.
 
 ## Google and Vercel setup
 
 1. Import the public repository as a Next.js project on an eligible Vercel Hobby account. The Deploy button clones and deploys the app; it cannot provision Google consent or authorize accounts. Set `ENABLE_EXPERIMENTAL_COREPACK=1` in the project's environment variables so the build uses the pnpm version pinned in `package.json`.
-2. Enable YouTube Data API v3 and optionally YouTube Analytics API in your project. Configure the consent screen, required scopes, and invited test users. Create a **Web application** OAuth client.
+2. Enable YouTube Data API v3 and optionally YouTube Analytics API in your project. Configure the consent screen, required scopes, and the owner as a test user. Create a **Web application** OAuth client.
 3. Register exact callbacks: `https://YOUR-ORIGIN/api/auth/callback/google` and `https://YOUR-ORIGIN/api/google/callback`.
-4. Set the server variables above, using separate random auth, token encryption, and cron secrets. Set `DEPLOYMENT_MODE=self-hosted`, invited emails, and your public privacy contact. Keep production credentials out of untrusted preview deployments.
+4. Set the server variables above, using separate random auth, token encryption, and cron secrets. Set `DEPLOYMENT_MODE=self-hosted`, the owner email, and your public privacy contact. Keep production credentials out of untrusted preview deployments.
 5. Deploy and verify OAuth discovery and `/mcp`. Remote assistant clients need public HTTPS access to these routes; Vercel deployment protection must be configured by the project owner, while application OAuth protects account data.
-6. Verify daily `/api/maintenance` execution. Vercel cron sends `CRON_SECRET` automatically. Review failures and quota before inviting additional users.
+6. Verify daily `/api/maintenance` execution. Vercel cron sends `CRON_SECRET` automatically. For an upgrade from the older approval workflow, call this production endpoint after rollout until it returns `legacyActivityPurged: true`. The purge removes old activity and backups and preserves connection credentials. Authenticate with the configured cron bearer secret.
 
 Google Testing can require reconnection after seven days. Verification and directory submission have separate requirements. An API key alone cannot access private data, make writes, or request creator analytics. Changing Google credentials requires reconnection.
 

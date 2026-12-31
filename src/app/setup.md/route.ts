@@ -23,7 +23,7 @@ Merge with any existing config file instead of replacing it.
 
 ## 2. Sign in
 
-The user completes sign-in and connector consent in their browser. Do not paste tokens into chat. Hosted access is invite only. To connect a YouTube channel, the user opens ${origin}/account#credentials.
+The user completes sign-in and connector consent in their browser. Do not paste tokens into chat. Only the owner can authorize an assistant. To connect a YouTube channel, the user opens ${origin}/account#credentials.
 
 ## 3. Check it works
 
@@ -31,8 +31,8 @@ Call youtube_get_connection_status, select an owned connectionId, then call yout
 
 ## Rules
 
-- Show the reviewUrl of an approval_required result to the user. Only dashboard approval permits youtube_start_operation.
-- Poll youtube_get_job after a bounded chunk. Resume only when the user asks. Report partial or uncertain results honestly.
+- Carry out only the YouTube changes the owner requested. Writes start immediately.
+- Use youtube_resume_job with the returned job ID to continue unfinished work. Check YouTube before retrying a write whose result was lost.
 
 Supported app scopes: youtube:read, youtube:write, analytics:read, jobs:manage. Google permissions are separate.
 

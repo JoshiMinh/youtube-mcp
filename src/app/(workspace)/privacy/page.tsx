@@ -17,18 +17,16 @@ export default function Privacy() {
           </p>
           <p>
             The service stores encrypted Google tokens, channel identifiers, app
-            grants, preferences, usage counts, operation previews, saved job
-            progress, playlist backups, and song version search results. It does
-            not request your Google password, download media, or use a built-in
-            LLM.
+            grants, preferences, and temporary checkpoints for unfinished
+            updates.
           </p>
           <h2>How information is used and shared</h2>
           <p>
             We use information to authenticate you, call official APIs on your
-            behalf, enforce limits, and execute approved changes. Requested tool
-            results are shared with your connected assistant and become subject
-            to that assistant provider’s privacy practices. Private data is not
-            sent to an assistant unless requested through its authorized tools.
+            behalf and execute the changes you request. Requested tool results
+            are shared with your connected assistant and become subject to that
+            assistant provider’s privacy practices. Private data is not sent to
+            an assistant unless requested through its authorized tools.
           </p>
           <p>
             Vercel hosts this application. Cloud Firestore stores account and
@@ -39,26 +37,19 @@ export default function Privacy() {
           </p>
           <h2>Retention and your controls</h2>
           <p>
-            Short-lived OAuth state expires after ten minutes. Operation
-            approvals expire after 24 hours. Operation data and direct-write
-            records are deleted on the cleanup cycle within eight days of
-            creation, except that a started job is kept with its preview for up
-            to 30 days so it can finish. Playlist backups, holding a playlist’s
-            title, description, video IDs and video titles, are made when you
-            ask for one or before a job removes or moves videos, and are deleted
-            after 30 days. Results of song version searches (video IDs, titles,
-            channel names and match scores) are kept for 30 days so the same
-            song is not searched twice. Usage and security records are retained
-            up to 30 days plus the daily cleanup interval. No other durable copy
-            of API read results is kept.
+            OAuth state expires after ten minutes. An unfinished update can
+            resume for up to 48 hours. Checkpoints are removed when work
+            finishes or by scheduled maintenance after they expire. The service
+            retains no history of finished updates, usage records, playlist
+            backups, or song version searches.
           </p>
           <p>
             Disconnect in the Channels section of your account to revoke access
-            and delete connection data, previews, jobs, backups, and saved
-            search results. Local access stops immediately. If Google’s
-            revocation endpoint is temporarily unavailable, a durable encrypted
-            task retries revocation. Data associated with a revoked connection
-            is deleted promptly and within applicable YouTube deadlines.
+            and delete connection data and unfinished updates. Local access
+            stops immediately. If Google’s revocation endpoint is temporarily
+            unavailable, a durable encrypted task retries revocation. Data
+            associated with a revoked connection is deleted promptly and within
+            applicable YouTube deadlines.
           </p>
           <p>
             You can also revoke access in{" "}

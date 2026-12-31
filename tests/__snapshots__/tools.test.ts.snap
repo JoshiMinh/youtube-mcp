@@ -3,21 +3,34 @@
 exports[`tool behaviour > add_playlist_items makes the same calls 1`] = `
 {
   "calls": [
+    "unfinishedOperation ["user","add_playlist_items",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","playlistId":"list","videoIds":["a"]}]",
     "ownedPlaylist ["user","11111111-1111-4111-8111-111111111111","list"]",
-    "directWrite ["user","11111111-1111-4111-8111-111111111111","11111111-1111-4111-8111-111111111111",{"path":"playlistItems","method":"POST","params":{"part":"snippet"},"body":{"snippet":{"playlistId":"list","resourceId":{"kind":"youtube#video","videoId":"a"}}}}]",
+    "snapshot ["user","11111111-1111-4111-8111-111111111111","list"]",
+    "propose ["user","11111111-1111-4111-8111-111111111111","add_playlist_items",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","playlistId":"list","videoIds":["a"]},[{"path":"playlistItems","method":"POST","params":{"part":"snippet"},"body":{"snippet":{"playlistId":"list","resourceId":{"kind":"youtube#video","videoId":"a"}}}}],[{"playlistId":"list","ids":["item1","item2"]}]]",
+    "start ["user","op"]",
   ],
-  "result": {},
+  "result": {
+    "id": "op",
+    "operationId": "op",
+    "status": "completed",
+  },
 }
 `;
 
 exports[`tool behaviour > add_playlist_items makes the same calls 2`] = `
 {
   "calls": [
+    "unfinishedOperation ["user","add_playlist_items",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","playlistId":"list","videoIds":["a","b"]}]",
     "ownedPlaylist ["user","11111111-1111-4111-8111-111111111111","list"]",
     "snapshot ["user","11111111-1111-4111-8111-111111111111","list"]",
     "propose ["user","11111111-1111-4111-8111-111111111111","add_playlist_items",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","playlistId":"list","videoIds":["a","b"]},[{"path":"playlistItems","method":"POST","params":{"part":"snippet"},"body":{"snippet":{"playlistId":"list","resourceId":{"kind":"youtube#video","videoId":"a"}}}},{"path":"playlistItems","method":"POST","params":{"part":"snippet"},"body":{"snippet":{"playlistId":"list","resourceId":{"kind":"youtube#video","videoId":"b"}}}}],[{"playlistId":"list","ids":["item1","item2"]}]]",
+    "start ["user","op"]",
   ],
-  "result": {},
+  "result": {
+    "id": "op",
+    "operationId": "op",
+    "status": "completed",
+  },
 }
 `;
 
@@ -93,27 +106,6 @@ exports[`tool behaviour > analyze_playlists makes the same calls 1`] = `
 }
 `;
 
-exports[`tool behaviour > asks for approval when the playlist is not private 1`] = `
-{
-  "calls": [
-    "ownedPlaylist ["user","11111111-1111-4111-8111-111111111111","list"]",
-    "snapshot ["user","11111111-1111-4111-8111-111111111111","list"]",
-    "propose ["user","11111111-1111-4111-8111-111111111111","add_playlist_items",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","playlistId":"list","videoIds":["a"]},[{"path":"playlistItems","method":"POST","params":{"part":"snippet"},"body":{"snippet":{"playlistId":"list","resourceId":{"kind":"youtube#video","videoId":"a"}}}}],[{"playlistId":"list","ids":["item1","item2"]}]]",
-  ],
-  "result": {},
-}
-`;
-
-exports[`tool behaviour > backup_playlist makes the same calls 1`] = `
-{
-  "calls": [
-    "ownedPlaylist ["user","11111111-1111-4111-8111-111111111111","list"]",
-    "createBackup ["user","11111111-1111-4111-8111-111111111111","list","manual"]",
-  ],
-  "result": {},
-}
-`;
-
 exports[`tool behaviour > cancel_job makes the same calls 1`] = `
 {
   "calls": [
@@ -126,24 +118,38 @@ exports[`tool behaviour > cancel_job makes the same calls 1`] = `
 exports[`tool behaviour > create_comment makes the same calls 1`] = `
 {
   "calls": [
+    "unfinishedOperation ["user","create_comment",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","videoId":"v","text":"hi"}]",
     "propose ["user","11111111-1111-4111-8111-111111111111","create_comment",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","videoId":"v","text":"hi"},[{"path":"commentThreads","method":"POST","params":{"part":"snippet"},"body":{"snippet":{"videoId":"v","topLevelComment":{"snippet":{"textOriginal":"hi"}}}}}],[]]",
+    "start ["user","op"]",
   ],
-  "result": {},
+  "result": {
+    "id": "op",
+    "operationId": "op",
+    "status": "completed",
+  },
 }
 `;
 
 exports[`tool behaviour > create_comment makes the same calls 2`] = `
 {
   "calls": [
+    "unfinishedOperation ["user","create_comment",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","parentId":"p","text":"hi"}]",
     "propose ["user","11111111-1111-4111-8111-111111111111","create_comment",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","parentId":"p","text":"hi"},[{"path":"comments","method":"POST","params":{"part":"snippet"},"body":{"snippet":{"parentId":"p","textOriginal":"hi"}}}],[]]",
+    "start ["user","op"]",
   ],
-  "result": {},
+  "result": {
+    "id": "op",
+    "operationId": "op",
+    "status": "completed",
+  },
 }
 `;
 
 exports[`tool behaviour > create_comment makes the same calls 3`] = `
 {
-  "calls": [],
+  "calls": [
+    "unfinishedOperation ["user","create_comment",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","text":"hi"}]",
+  ],
   "error": "Supply videoId or parentId.",
 }
 `;
@@ -151,44 +157,68 @@ exports[`tool behaviour > create_comment makes the same calls 3`] = `
 exports[`tool behaviour > create_playlist makes the same calls 1`] = `
 {
   "calls": [
-    "directWrite ["user","11111111-1111-4111-8111-111111111111","11111111-1111-4111-8111-111111111111",{"path":"playlists","method":"POST","params":{"part":"snippet,status"},"body":{"snippet":{"title":"New","description":""},"status":{"privacyStatus":"private"}}}]",
+    "unfinishedOperation ["user","create_playlist",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","title":"New","description":"","visibility":"private"}]",
+    "propose ["user","11111111-1111-4111-8111-111111111111","create_playlist",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","title":"New","description":"","visibility":"private"},[{"path":"playlists","method":"POST","params":{"part":"snippet,status"},"body":{"snippet":{"title":"New","description":""},"status":{"privacyStatus":"private"}}}],[]]",
+    "start ["user","op"]",
   ],
-  "result": {},
+  "result": {
+    "id": "op",
+    "operationId": "op",
+    "status": "completed",
+  },
 }
 `;
 
 exports[`tool behaviour > create_playlist makes the same calls 2`] = `
 {
   "calls": [
+    "unfinishedOperation ["user","create_playlist",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","title":"New","description":"","visibility":"public"}]",
     "propose ["user","11111111-1111-4111-8111-111111111111","create_playlist",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","title":"New","description":"","visibility":"public"},[{"path":"playlists","method":"POST","params":{"part":"snippet,status"},"body":{"snippet":{"title":"New","description":""},"status":{"privacyStatus":"public"}}}],[]]",
+    "start ["user","op"]",
   ],
-  "result": {},
+  "result": {
+    "id": "op",
+    "operationId": "op",
+    "status": "completed",
+  },
 }
 `;
 
 exports[`tool behaviour > delete_comment makes the same calls 1`] = `
 {
   "calls": [
+    "unfinishedOperation ["user","delete_comment",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","commentId":"c"}]",
     "propose ["user","11111111-1111-4111-8111-111111111111","delete_comment",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","commentId":"c"},[{"path":"comments","method":"DELETE","params":{"id":"c"}}],[]]",
+    "start ["user","op"]",
   ],
-  "result": {},
+  "result": {
+    "id": "op",
+    "operationId": "op",
+    "status": "completed",
+  },
 }
 `;
 
 exports[`tool behaviour > delete_playlist makes the same calls 1`] = `
 {
   "calls": [
+    "unfinishedOperation ["user","delete_playlist",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","playlistId":"list"}]",
     "ownedPlaylist ["user","11111111-1111-4111-8111-111111111111","list"]",
-    "snapshot ["user","11111111-1111-4111-8111-111111111111","list"]",
-    "propose ["user","11111111-1111-4111-8111-111111111111","delete_playlist",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","playlistId":"list"},[{"path":"playlists","method":"DELETE","params":{"id":"list"}}],[{"playlistId":"list","ids":["item1","item2"]}]]",
+    "propose ["user","11111111-1111-4111-8111-111111111111","delete_playlist",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","playlistId":"list"},[{"path":"playlists","method":"DELETE","params":{"id":"list"}}],[]]",
+    "start ["user","op"]",
   ],
-  "result": {},
+  "result": {
+    "id": "op",
+    "operationId": "op",
+    "status": "completed",
+  },
 }
 `;
 
 exports[`tool behaviour > edit_playlist makes the same calls 1`] = `
 {
   "calls": [
+    "unfinishedOperation ["user","edit_playlist",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","playlistId":"list","order":["item1"]}]",
     "planEdit ["user","11111111-1111-4111-8111-111111111111",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","playlistId":"list","order":["item1"]}]",
   ],
   "result": {},
@@ -379,15 +409,6 @@ exports[`tool behaviour > get_playlist_items makes the same calls 1`] = `
 }
 `;
 
-exports[`tool behaviour > get_usage makes the same calls 1`] = `
-{
-  "calls": [
-    "usage ["user"]",
-  ],
-  "result": [],
-}
-`;
-
 exports[`tool behaviour > get_video_ratings makes the same calls 1`] = `
 {
   "calls": [
@@ -526,115 +547,106 @@ exports[`tool behaviour > keeps every tool's contract 1`] = `
     "write": false,
   },
   {
-    "description": "Use this to see this service’s estimated daily quota usage. The reset uses Pacific Time.",
+    "description": "Use this when explicitly asked to create a playlist.",
     "destructive": false,
-    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{}}",
-    "name": "youtube_get_usage",
-    "scope": "youtube:read",
-    "title": "API usage",
-    "write": false,
-  },
-  {
-    "description": "Use this when explicitly asked to create a playlist. Public/unlisted playlists require dashboard approval.",
-    "destructive": false,
-    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique idempotency key. Reuse it only when retrying identical parameters."},"title":{"type":"string","minLength":1,"maxLength":150},"description":{"default":"","type":"string","maxLength":5000},"visibility":{"default":"private","type":"string","enum":["private","unlisted","public"]}},"required":["connectionId","requestId","title"]}",
+    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique request ID for unfinished work. Check YouTube before retrying a write whose outcome is unknown."},"title":{"type":"string","minLength":1,"maxLength":150},"description":{"default":"","type":"string","maxLength":5000},"visibility":{"default":"private","type":"string","enum":["private","unlisted","public"]}},"required":["connectionId","requestId","title"]}",
     "name": "youtube_create_playlist",
     "scope": "youtube:write",
     "title": "Create playlist",
     "write": true,
   },
   {
-    "description": "Use this to preview changes to title, description, or visibility. Dashboard approval is always required.",
+    "description": "Use this to change a playlist’s title, description, or visibility.",
     "destructive": false,
-    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique idempotency key. Reuse it only when retrying identical parameters."},"playlistId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"title":{"type":"string","minLength":1,"maxLength":150},"description":{"type":"string","maxLength":5000},"visibility":{"type":"string","enum":["private","unlisted","public"]}},"required":["connectionId","requestId","playlistId","title","description","visibility"]}",
+    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique request ID for unfinished work. Check YouTube before retrying a write whose outcome is unknown."},"playlistId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"title":{"type":"string","minLength":1,"maxLength":150},"description":{"type":"string","maxLength":5000},"visibility":{"type":"string","enum":["private","unlisted","public"]}},"required":["connectionId","requestId","playlistId","title","description","visibility"]}",
     "name": "youtube_update_playlist",
     "scope": "youtube:write",
     "title": "Update playlist",
     "write": true,
   },
   {
-    "description": "Use this to prepare a destructive playlist deletion. Never executes before the owner approves in the dashboard.",
+    "description": "Use this when explicitly asked to delete a playlist.",
     "destructive": true,
-    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique idempotency key. Reuse it only when retrying identical parameters."},"playlistId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"required":["connectionId","requestId","playlistId"]}",
+    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique request ID for unfinished work. Check YouTube before retrying a write whose outcome is unknown."},"playlistId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"required":["connectionId","requestId","playlistId"]}",
     "name": "youtube_delete_playlist",
     "scope": "youtube:write",
     "title": "Delete playlist",
     "write": true,
   },
   {
-    "description": "Use this when explicitly asked to add videos at the end of a playlist. Multiple additions or changes to a public/unlisted playlist require approval. To choose positions, use youtube_edit_playlist.",
+    "description": "Use this when explicitly asked to add videos at the end of a playlist. To choose positions, use youtube_edit_playlist.",
     "destructive": false,
-    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique idempotency key. Reuse it only when retrying identical parameters."},"playlistId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"videoIds":{"minItems":1,"maxItems":100,"type":"array","items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}}},"required":["connectionId","requestId","playlistId","videoIds"]}",
+    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique request ID for unfinished work. Check YouTube before retrying a write whose outcome is unknown."},"playlistId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"videoIds":{"minItems":1,"maxItems":100,"type":"array","items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}}},"required":["connectionId","requestId","playlistId","videoIds"]}",
     "name": "youtube_add_playlist_items",
     "scope": "youtube:write",
     "title": "Add playlist videos",
     "write": true,
   },
   {
-    "description": "Use this to propose removal of playlist item IDs. Item IDs are not video IDs. Requires dashboard approval.",
+    "description": "Use this to remove playlist item IDs. Item IDs are distinct from video IDs.",
     "destructive": true,
-    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique idempotency key. Reuse it only when retrying identical parameters."},"playlistId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"itemIds":{"minItems":1,"maxItems":100,"type":"array","items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}}},"required":["connectionId","requestId","playlistId","itemIds"]}",
+    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique request ID for unfinished work. Check YouTube before retrying a write whose outcome is unknown."},"playlistId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"itemIds":{"minItems":1,"maxItems":100,"type":"array","items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}}},"required":["connectionId","requestId","playlistId","itemIds"]}",
     "name": "youtube_remove_playlist_items",
     "scope": "youtube:write",
     "title": "Remove playlist videos",
     "write": true,
   },
   {
-    "description": "Use this for an explicitly requested subscription. Unsubscribing requires the subscription ID and dashboard approval.",
+    "description": "Use this for an explicitly requested subscription. Unsubscribing requires the subscription ID.",
     "destructive": true,
-    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique idempotency key. Reuse it only when retrying identical parameters."},"subscribe":{"type":"boolean"},"channelId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"subscriptionId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"required":["connectionId","requestId","subscribe"]}",
+    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique request ID for unfinished work. Check YouTube before retrying a write whose outcome is unknown."},"subscribe":{"type":"boolean"},"channelId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"subscriptionId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"required":["connectionId","requestId","subscribe"]}",
     "name": "youtube_set_subscription",
     "scope": "youtube:write",
     "title": "Manage a subscription",
     "write": true,
   },
   {
-    "description": "Use this for an explicitly requested like. Give videoId, or videoIds to rate many. Removing a rating, or rating many, requires dashboard approval.",
+    "description": "Use this for an explicitly requested like. Give videoId, or videoIds to rate many.",
     "destructive": true,
-    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique idempotency key. Reuse it only when retrying identical parameters."},"videoId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"videoIds":{"minItems":1,"maxItems":500,"type":"array","items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"rating":{"type":"string","enum":["like","none"]}},"required":["connectionId","requestId","rating"]}",
+    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique request ID for unfinished work. Check YouTube before retrying a write whose outcome is unknown."},"videoId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"videoIds":{"minItems":1,"maxItems":500,"type":"array","items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"rating":{"type":"string","enum":["like","none"]}},"required":["connectionId","requestId","rating"]}",
     "name": "youtube_set_video_rating",
     "scope": "youtube:write",
     "title": "Like or remove a like",
     "write": true,
   },
   {
-    "description": "Use this to preview an exact comment or reply. Public text always requires dashboard approval.",
+    "description": "Use this when explicitly asked to publish the supplied comment or reply.",
     "destructive": false,
-    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique idempotency key. Reuse it only when retrying identical parameters."},"videoId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"parentId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"text":{"type":"string","minLength":1,"maxLength":10000}},"required":["connectionId","requestId","text"]}",
+    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique request ID for unfinished work. Check YouTube before retrying a write whose outcome is unknown."},"videoId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"parentId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"text":{"type":"string","minLength":1,"maxLength":10000}},"required":["connectionId","requestId","text"]}",
     "name": "youtube_create_comment",
     "scope": "youtube:write",
     "title": "Publish a comment",
     "write": true,
   },
   {
-    "description": "Use this to preview replacement text for a comment owned by the channel. Requires dashboard approval.",
+    "description": "Use this to edit a comment owned by the channel.",
     "destructive": false,
-    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique idempotency key. Reuse it only when retrying identical parameters."},"commentId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"text":{"type":"string","minLength":1,"maxLength":10000}},"required":["connectionId","requestId","commentId","text"]}",
+    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique request ID for unfinished work. Check YouTube before retrying a write whose outcome is unknown."},"commentId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"text":{"type":"string","minLength":1,"maxLength":10000}},"required":["connectionId","requestId","commentId","text"]}",
     "name": "youtube_update_comment",
     "scope": "youtube:write",
     "title": "Edit your comment",
     "write": true,
   },
   {
-    "description": "Use this to propose deleting a comment. Ownership is checked by YouTube; dashboard approval is required.",
+    "description": "Use this when explicitly asked to delete a comment owned by the channel.",
     "destructive": true,
-    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique idempotency key. Reuse it only when retrying identical parameters."},"commentId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"required":["connectionId","requestId","commentId"]}",
+    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique request ID for unfinished work. Check YouTube before retrying a write whose outcome is unknown."},"commentId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"required":["connectionId","requestId","commentId"]}",
     "name": "youtube_delete_comment",
     "scope": "youtube:write",
     "title": "Delete your comment",
     "write": true,
   },
   {
-    "description": "Use this to preview deterministic sorting (by one or several fields), removing duplicate or unavailable videos, or merging into a new private playlist. Sources are preserved when merging. Dashboard approval is required.",
+    "description": "Use this for deterministic sorting (by one or several fields), removing duplicate or unavailable videos, or merging into a new private playlist. Sources are preserved when merging. Supply a requestId so an interrupted request can be resumed.",
     "destructive": true,
-    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"playlistId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"action":{"type":"string","enum":["sort","deduplicate","merge","remove_unavailable"]},"sourcePlaylistIds":{"maxItems":10,"type":"array","items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"order":{"default":"title","type":"string","enum":["title","publishedAt","videoOwnerChannelTitle"]},"direction":{"default":"ascending","type":"string","enum":["ascending","descending"]},"title":{"type":"string","minLength":1,"maxLength":150},"sortBy":{"description":"For sort: later fields break ties. Replaces order.","minItems":1,"maxItems":3,"type":"array","items":{"type":"object","properties":{"field":{"type":"string","enum":["title","channel","added","published","duration","views","likes"]},"direction":{"type":"string","enum":["ascending","descending"]}},"required":["field"]}},"match":{"description":"For deduplicate: song also removes other uploads of a song.","type":"string","enum":["video","song"]},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique idempotency key. Reuse it only when retrying identical parameters."}},"required":["connectionId","playlistId","action"]}",
+    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"playlistId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"action":{"type":"string","enum":["sort","deduplicate","merge","remove_unavailable"]},"sourcePlaylistIds":{"maxItems":10,"type":"array","items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"order":{"default":"title","type":"string","enum":["title","publishedAt","videoOwnerChannelTitle"]},"direction":{"default":"ascending","type":"string","enum":["ascending","descending"]},"title":{"type":"string","minLength":1,"maxLength":150},"sortBy":{"description":"For sort: later fields break ties. Replaces order.","minItems":1,"maxItems":3,"type":"array","items":{"type":"object","properties":{"field":{"type":"string","enum":["title","channel","added","published","duration","views","likes"]},"direction":{"type":"string","enum":["ascending","descending"]}},"required":["field"]}},"match":{"description":"For deduplicate: song also removes other uploads of a song.","type":"string","enum":["video","song"]},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique request ID for unfinished work. Check YouTube before retrying a write whose outcome is unknown."}},"required":["connectionId","playlistId","action"]}",
     "name": "youtube_plan_playlist_changes",
     "scope": "youtube:write",
     "title": "Organize playlists",
     "write": true,
   },
   {
-    "description": "Use this to inspect a pending operation and its exact changes. Long operations are paged with offset. Approval only happens in the account dashboard.",
+    "description": "Use this to inspect an unfinished operation and its steps. Long operations are paged with offset.",
     "destructive": false,
     "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"operationId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"},"offset":{"default":0,"type":"integer","minimum":0,"maximum":9007199254740991},"limit":{"default":100,"type":"integer","minimum":1,"maximum":200}},"required":["operationId"]}",
     "name": "youtube_get_operation",
@@ -643,16 +655,16 @@ exports[`tool behaviour > keeps every tool's contract 1`] = `
     "write": false,
   },
   {
-    "description": "Use this after the user approves the operation in the dashboard. Repeated calls reuse the existing job.",
+    "description": "Use an operation ID to continue unfinished work.",
     "destructive": true,
     "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"operationId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"}},"required":["operationId"]}",
     "name": "youtube_start_operation",
     "scope": "jobs:manage",
-    "title": "Start approved changes",
+    "title": "Continue unfinished changes",
     "write": true,
   },
   {
-    "description": "Use this to inspect saved progress and partial results. A finished job records whether YouTube shows the changes; verify=true checks again.",
+    "description": "Use this to inspect a job while it is unfinished.",
     "destructive": false,
     "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"jobId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"},"verify":{"type":"boolean"}},"required":["jobId"]}",
     "name": "youtube_get_job",
@@ -697,48 +709,21 @@ exports[`tool behaviour > keeps every tool's contract 1`] = `
     "write": false,
   },
   {
-    "description": "Use this to move, insert, replace or remove items, or to set any order. Replace keeps the position. Give operations, applied in turn, or order: the listed item IDs take those items’ places in the listed order. newTitle writes the result to a new private playlist instead. Requires dashboard approval.",
+    "description": "Use this to move, insert, replace or remove items, or to set any order. Replace keeps the position. Give operations, applied in turn, or order: the listed item IDs take those items’ places in the listed order. newTitle writes the result to a new private playlist instead.",
     "destructive": true,
-    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique idempotency key. Reuse it only when retrying identical parameters."},"playlistId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"operations":{"minItems":1,"maxItems":200,"type":"array","items":{"oneOf":[{"type":"object","properties":{"type":{"type":"string","const":"move"},"itemIds":{"minItems":1,"maxItems":2000,"type":"array","items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"toIndex":{"description":"0-based position.","type":"integer","minimum":0,"maximum":9007199254740991},"beforeItemId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"afterItemId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"required":["type","itemIds"]},{"type":"object","properties":{"type":{"type":"string","const":"insert"},"videoIds":{"minItems":1,"maxItems":500,"type":"array","items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"toIndex":{"description":"0-based position.","type":"integer","minimum":0,"maximum":9007199254740991},"beforeItemId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"afterItemId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"required":["type","videoIds"]},{"type":"object","properties":{"type":{"type":"string","const":"remove"},"itemIds":{"minItems":1,"maxItems":2000,"type":"array","items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}}},"required":["type","itemIds"]},{"type":"object","properties":{"type":{"type":"string","const":"replace"},"itemId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"videoId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"required":["type","itemId","videoId"]}]}},"order":{"minItems":1,"maxItems":2000,"type":"array","items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"newTitle":{"description":"Leaves this playlist unchanged.","type":"string","minLength":1,"maxLength":150}},"required":["connectionId","requestId","playlistId"]}",
+    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique request ID for unfinished work. Check YouTube before retrying a write whose outcome is unknown."},"playlistId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"operations":{"minItems":1,"maxItems":200,"type":"array","items":{"oneOf":[{"type":"object","properties":{"type":{"type":"string","const":"move"},"itemIds":{"minItems":1,"maxItems":2000,"type":"array","items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"toIndex":{"description":"0-based position.","type":"integer","minimum":0,"maximum":9007199254740991},"beforeItemId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"afterItemId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"required":["type","itemIds"]},{"type":"object","properties":{"type":{"type":"string","const":"insert"},"videoIds":{"minItems":1,"maxItems":500,"type":"array","items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"toIndex":{"description":"0-based position.","type":"integer","minimum":0,"maximum":9007199254740991},"beforeItemId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"afterItemId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"required":["type","videoIds"]},{"type":"object","properties":{"type":{"type":"string","const":"remove"},"itemIds":{"minItems":1,"maxItems":2000,"type":"array","items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}}},"required":["type","itemIds"]},{"type":"object","properties":{"type":{"type":"string","const":"replace"},"itemId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"videoId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"required":["type","itemId","videoId"]}]}},"order":{"minItems":1,"maxItems":2000,"type":"array","items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"newTitle":{"description":"Leaves this playlist unchanged.","type":"string","minLength":1,"maxLength":150}},"required":["connectionId","requestId","playlistId"]}",
     "name": "youtube_edit_playlist",
     "scope": "youtube:write",
     "title": "Edit playlist items",
     "write": true,
   },
   {
-    "description": "Use this to copy or move videos between playlists, or to keep one in step with others. add_missing adds only absent videos; mirror also removes and reorders to match the sources; match_order only reorders shared videos. Requires dashboard approval.",
+    "description": "Use this to copy or move videos between playlists, or to keep one in step with others. add_missing adds only absent videos; mirror also removes and reorders to match the sources; match_order only reorders shared videos.",
     "destructive": true,
-    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique idempotency key. Reuse it only when retrying identical parameters."},"sourcePlaylistIds":{"minItems":1,"maxItems":10,"type":"array","items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"targetPlaylistId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"newTitle":{"description":"Creates a private playlist as the target.","type":"string","minLength":1,"maxLength":150},"mode":{"type":"string","enum":["copy","move","add_missing","mirror","match_order"]},"itemIds":{"description":"Limits the transfer to these source items.","minItems":1,"maxItems":2000,"type":"array","items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"skipExisting":{"default":true,"type":"boolean"}},"required":["connectionId","requestId","sourcePlaylistIds","mode"]}",
+    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique request ID for unfinished work. Check YouTube before retrying a write whose outcome is unknown."},"sourcePlaylistIds":{"minItems":1,"maxItems":10,"type":"array","items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"targetPlaylistId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"newTitle":{"description":"Creates a private playlist as the target.","type":"string","minLength":1,"maxLength":150},"mode":{"type":"string","enum":["copy","move","add_missing","mirror","match_order"]},"itemIds":{"description":"Limits the transfer to these source items.","minItems":1,"maxItems":2000,"type":"array","items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"skipExisting":{"default":true,"type":"boolean"}},"required":["connectionId","requestId","sourcePlaylistIds","mode"]}",
     "name": "youtube_transfer_playlist_items",
     "scope": "youtube:write",
     "title": "Transfer playlist videos",
-    "write": true,
-  },
-  {
-    "description": "Use this to save a copy of one of your playlists for 30 days. Jobs that remove, move or replace items also save one before they start.",
-    "destructive": false,
-    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"playlistId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"required":["connectionId","playlistId"]}",
-    "name": "youtube_backup_playlist",
-    "scope": "jobs:manage",
-    "title": "Back up playlist",
-    "write": true,
-  },
-  {
-    "description": "Use this to list saved playlist backups, or pass backupId to read the videos in one.",
-    "destructive": false,
-    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"backupId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"offset":{"default":0,"type":"integer","minimum":0,"maximum":9007199254740991},"limit":{"default":100,"type":"integer","minimum":1,"maximum":200}}}",
-    "name": "youtube_list_playlist_backups",
-    "scope": "youtube:read",
-    "title": "Playlist backups",
-    "write": false,
-  },
-  {
-    "description": "Use this to preview returning a playlist to a saved backup, or rebuilding it as a new one. Unavailable videos cannot be restored. Requires dashboard approval.",
-    "destructive": true,
-    "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"requestId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"A unique idempotency key. Reuse it only when retrying identical parameters."},"backupId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"playlistId":{"description":"Defaults to the playlist that was backed up.","type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"newTitle":{"description":"Restores into a new private playlist instead.","type":"string","minLength":1,"maxLength":150}},"required":["connectionId","requestId","backupId"]}",
-    "name": "youtube_restore_playlist",
-    "scope": "youtube:write",
-    "title": "Restore playlist",
     "write": true,
   },
   {
@@ -751,7 +736,7 @@ exports[`tool behaviour > keeps every tool's contract 1`] = `
     "write": false,
   },
   {
-    "description": "Use this to find official audio or video uploads of songs, with a confidence level. Give videoIds (up to five), or playlistId to plan converting a playlist: items already in the wanted format are skipped, and operations holds the high-confidence replacements for youtube_edit_playlist. Each new song uses one search from the daily allowance; results are saved for 30 days, so run it again later for the rest. Nothing is changed.",
+    "description": "Use this to find official audio or video uploads of songs, with a confidence level. Give videoIds (up to five), or playlistId to plan converting a playlist: items already in the wanted format are skipped, and operations holds the high-confidence replacements for youtube_edit_playlist. Use smaller item ID batches for long playlists. Google API quotas apply. Nothing is changed.",
     "destructive": false,
     "input": "{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"connectionId":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$","description":"An active owned connection from youtube_get_connection_status."},"videoIds":{"minItems":1,"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"playlistId":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"},"itemIds":{"description":"Limits a playlist conversion to these items.","minItems":1,"maxItems":2000,"type":"array","items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-zA-Z0-9_-]+$"}},"prefer":{"default":"official_audio","type":"string","enum":["official_audio","official_video","any"]},"maxCandidates":{"default":5,"type":"integer","minimum":1,"maximum":10},"offset":{"default":0,"type":"integer","minimum":0,"maximum":9007199254740991},"limit":{"default":50,"type":"integer","minimum":1,"maximum":100}},"required":["connectionId"]}",
     "name": "youtube_find_music_versions",
@@ -789,38 +774,6 @@ exports[`tool behaviour > list_liked_videos makes the same calls 1`] = `
 }
 `;
 
-exports[`tool behaviour > list_playlist_backups makes the same calls 1`] = `
-{
-  "calls": [
-    "listBackups ["user"]",
-  ],
-  "result": {
-    "entries": [],
-    "total": 0,
-  },
-}
-`;
-
-exports[`tool behaviour > list_playlist_backups makes the same calls 2`] = `
-{
-  "calls": [
-    "getBackup ["user","b"]",
-  ],
-  "result": {
-    "backupId": "b",
-    "videos": {
-      "entries": [
-        {
-          "title": "T",
-          "videoId": "v",
-        },
-      ],
-      "total": 1,
-    },
-  },
-}
-`;
-
 exports[`tool behaviour > list_playlists makes the same calls 1`] = `
 {
   "calls": [
@@ -851,6 +804,7 @@ exports[`tool behaviour > list_subscriptions makes the same calls 1`] = `
 exports[`tool behaviour > plan_playlist_changes makes the same calls 1`] = `
 {
   "calls": [
+    "unfinishedOperation ["user","plan_playlist_changes",{"connectionId":"11111111-1111-4111-8111-111111111111","playlistId":"list","action":"sort","order":"title","direction":"ascending"}]",
     "planPlaylist ["user","11111111-1111-4111-8111-111111111111",{"connectionId":"11111111-1111-4111-8111-111111111111","playlistId":"list","action":"sort","order":"title","direction":"ascending"}]",
   ],
   "result": {},
@@ -860,30 +814,28 @@ exports[`tool behaviour > plan_playlist_changes makes the same calls 1`] = `
 exports[`tool behaviour > remove_playlist_items makes the same calls 1`] = `
 {
   "calls": [
+    "unfinishedOperation ["user","remove_playlist_items",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","playlistId":"list","itemIds":["item1"]}]",
     "ownedPlaylist ["user","11111111-1111-4111-8111-111111111111","list"]",
     "snapshot ["user","11111111-1111-4111-8111-111111111111","list"]",
     "propose ["user","11111111-1111-4111-8111-111111111111","remove_playlist_items",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","playlistId":"list","itemIds":["item1"]},[{"path":"playlistItems","method":"DELETE","params":{"id":"item1"}}],[{"playlistId":"list","ids":["item1","item2"]}]]",
+    "start ["user","op"]",
   ],
-  "result": {},
+  "result": {
+    "id": "op",
+    "operationId": "op",
+    "status": "completed",
+  },
 }
 `;
 
 exports[`tool behaviour > remove_playlist_items makes the same calls 2`] = `
 {
   "calls": [
+    "unfinishedOperation ["user","remove_playlist_items",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","playlistId":"list","itemIds":["other"]}]",
     "ownedPlaylist ["user","11111111-1111-4111-8111-111111111111","list"]",
     "snapshot ["user","11111111-1111-4111-8111-111111111111","list"]",
   ],
   "error": "Each item must belong to the specified playlist.",
-}
-`;
-
-exports[`tool behaviour > restore_playlist makes the same calls 1`] = `
-{
-  "calls": [
-    "planRestore ["user","11111111-1111-4111-8111-111111111111",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","backupId":"b"}]",
-  ],
-  "result": {},
 }
 `;
 
@@ -917,24 +869,38 @@ exports[`tool behaviour > search makes the same calls 1`] = `
 exports[`tool behaviour > set_subscription makes the same calls 1`] = `
 {
   "calls": [
-    "directWrite ["user","11111111-1111-4111-8111-111111111111","11111111-1111-4111-8111-111111111111",{"path":"subscriptions","method":"POST","params":{"part":"snippet"},"body":{"snippet":{"resourceId":{"kind":"youtube#channel","channelId":"ch"}}}}]",
+    "unfinishedOperation ["user","set_subscription",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","subscribe":true,"channelId":"ch"}]",
+    "propose ["user","11111111-1111-4111-8111-111111111111","set_subscription",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","subscribe":true,"channelId":"ch"},[{"path":"subscriptions","method":"POST","params":{"part":"snippet"},"body":{"snippet":{"resourceId":{"kind":"youtube#channel","channelId":"ch"}}}}],[]]",
+    "start ["user","op"]",
   ],
-  "result": {},
+  "result": {
+    "id": "op",
+    "operationId": "op",
+    "status": "completed",
+  },
 }
 `;
 
 exports[`tool behaviour > set_subscription makes the same calls 2`] = `
 {
   "calls": [
+    "unfinishedOperation ["user","set_subscription",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","subscribe":false,"subscriptionId":"s"}]",
     "propose ["user","11111111-1111-4111-8111-111111111111","set_subscription",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","subscribe":false,"subscriptionId":"s"},[{"path":"subscriptions","method":"DELETE","params":{"id":"s"}}],[]]",
+    "start ["user","op"]",
   ],
-  "result": {},
+  "result": {
+    "id": "op",
+    "operationId": "op",
+    "status": "completed",
+  },
 }
 `;
 
 exports[`tool behaviour > set_subscription makes the same calls 3`] = `
 {
-  "calls": [],
+  "calls": [
+    "unfinishedOperation ["user","set_subscription",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","subscribe":true}]",
+  ],
   "error": "Supply channelId to subscribe or subscriptionId to unsubscribe.",
 }
 `;
@@ -942,33 +908,53 @@ exports[`tool behaviour > set_subscription makes the same calls 3`] = `
 exports[`tool behaviour > set_video_rating makes the same calls 1`] = `
 {
   "calls": [
-    "directWrite ["user","11111111-1111-4111-8111-111111111111","11111111-1111-4111-8111-111111111111",{"path":"videos/rate","method":"POST","params":{"id":"v","rating":"like"}}]",
+    "unfinishedOperation ["user","set_video_rating",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","videoId":"v","rating":"like"}]",
+    "propose ["user","11111111-1111-4111-8111-111111111111","set_video_rating",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","videoId":"v","rating":"like"},[{"path":"videos/rate","method":"POST","params":{"id":"v","rating":"like"}}],[]]",
+    "start ["user","op"]",
   ],
-  "result": {},
+  "result": {
+    "id": "op",
+    "operationId": "op",
+    "status": "completed",
+  },
 }
 `;
 
 exports[`tool behaviour > set_video_rating makes the same calls 2`] = `
 {
   "calls": [
+    "unfinishedOperation ["user","set_video_rating",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","videoId":"v","rating":"none"}]",
     "propose ["user","11111111-1111-4111-8111-111111111111","set_video_rating",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","videoId":"v","rating":"none"},[{"path":"videos/rate","method":"POST","params":{"id":"v","rating":"none"}}],[]]",
+    "start ["user","op"]",
   ],
-  "result": {},
+  "result": {
+    "id": "op",
+    "operationId": "op",
+    "status": "completed",
+  },
 }
 `;
 
 exports[`tool behaviour > set_video_rating makes the same calls 3`] = `
 {
   "calls": [
+    "unfinishedOperation ["user","set_video_rating",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","videoIds":["a","b"],"rating":"like"}]",
     "propose ["user","11111111-1111-4111-8111-111111111111","set_video_rating",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","videoIds":["a","b"],"rating":"like"},[{"path":"videos/rate","method":"POST","params":{"id":"a","rating":"like"}},{"path":"videos/rate","method":"POST","params":{"id":"b","rating":"like"}}],[]]",
+    "start ["user","op"]",
   ],
-  "result": {},
+  "result": {
+    "id": "op",
+    "operationId": "op",
+    "status": "completed",
+  },
 }
 `;
 
 exports[`tool behaviour > set_video_rating makes the same calls 4`] = `
 {
-  "calls": [],
+  "calls": [
+    "unfinishedOperation ["user","set_video_rating",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","rating":"like"}]",
+  ],
   "error": "Supply either videoId or videoIds.",
 }
 `;
@@ -978,13 +964,34 @@ exports[`tool behaviour > start_operation makes the same calls 1`] = `
   "calls": [
     "start ["user","11111111-1111-4111-8111-111111111111"]",
   ],
-  "result": {},
+  "result": {
+    "id": "op",
+    "status": "completed",
+  },
+}
+`;
+
+exports[`tool behaviour > starts a requested change to a public playlist directly 1`] = `
+{
+  "calls": [
+    "unfinishedOperation ["user","add_playlist_items",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","playlistId":"list","videoIds":["a"]}]",
+    "ownedPlaylist ["user","11111111-1111-4111-8111-111111111111","list"]",
+    "snapshot ["user","11111111-1111-4111-8111-111111111111","list"]",
+    "propose ["user","11111111-1111-4111-8111-111111111111","add_playlist_items",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","playlistId":"list","videoIds":["a"]},[{"path":"playlistItems","method":"POST","params":{"part":"snippet"},"body":{"snippet":{"playlistId":"list","resourceId":{"kind":"youtube#video","videoId":"a"}}}}],[{"playlistId":"list","ids":["item1","item2"]}]]",
+    "start ["user","op"]",
+  ],
+  "result": {
+    "id": "op",
+    "operationId": "op",
+    "status": "completed",
+  },
 }
 `;
 
 exports[`tool behaviour > transfer_playlist_items makes the same calls 1`] = `
 {
   "calls": [
+    "unfinishedOperation ["user","transfer_playlist_items",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","sourcePlaylistIds":["a"],"newTitle":"N","mode":"copy","skipExisting":true}]",
     "planTransfer ["user","11111111-1111-4111-8111-111111111111",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","sourcePlaylistIds":["a"],"newTitle":"N","mode":"copy","skipExisting":true}]",
   ],
   "result": {},
@@ -994,19 +1001,30 @@ exports[`tool behaviour > transfer_playlist_items makes the same calls 1`] = `
 exports[`tool behaviour > update_comment makes the same calls 1`] = `
 {
   "calls": [
+    "unfinishedOperation ["user","update_comment",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","commentId":"c","text":"new"}]",
     "propose ["user","11111111-1111-4111-8111-111111111111","update_comment",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","commentId":"c","text":"new"},[{"path":"comments","method":"PUT","params":{"part":"snippet"},"body":{"id":"c","snippet":{"textOriginal":"new"}}}],[]]",
+    "start ["user","op"]",
   ],
-  "result": {},
+  "result": {
+    "id": "op",
+    "operationId": "op",
+    "status": "completed",
+  },
 }
 `;
 
 exports[`tool behaviour > update_playlist makes the same calls 1`] = `
 {
   "calls": [
+    "unfinishedOperation ["user","update_playlist",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","playlistId":"list","title":"T","description":"D","visibility":"private"}]",
     "ownedPlaylist ["user","11111111-1111-4111-8111-111111111111","list"]",
-    "snapshot ["user","11111111-1111-4111-8111-111111111111","list"]",
-    "propose ["user","11111111-1111-4111-8111-111111111111","update_playlist",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","playlistId":"list","title":"T","description":"D","visibility":"private"},[{"path":"playlists","method":"PUT","params":{"part":"snippet,status"},"body":{"id":"list","snippet":{"title":"T","description":"D"},"status":{"privacyStatus":"private"}}}],[{"playlistId":"list","ids":["item1","item2"]}]]",
+    "propose ["user","11111111-1111-4111-8111-111111111111","update_playlist",{"connectionId":"11111111-1111-4111-8111-111111111111","requestId":"11111111-1111-4111-8111-111111111111","playlistId":"list","title":"T","description":"D","visibility":"private"},[{"path":"playlists","method":"PUT","params":{"part":"snippet,status"},"body":{"id":"list","snippet":{"title":"T","description":"D"},"status":{"privacyStatus":"private"}}}],[]]",
+    "start ["user","op"]",
   ],
-  "result": {},
+  "result": {
+    "id": "op",
+    "operationId": "op",
+    "status": "completed",
+  },
 }
 `;

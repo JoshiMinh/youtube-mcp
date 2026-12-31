@@ -1,13 +1,9 @@
-// Version search. Results are saved for 30 days, so that a song is searched for
-// once however often a conversion is run.
-import { get, ref } from "../store";
-import { digest } from "../security";
+// Version search against current YouTube data.
 import { youtube } from "../youtube";
 import { AppError } from "../errors";
 import { describeSong, matchSong, type Song } from "../music";
 import { loadItems, loadVideos } from "./items";
 
-export const MATCH_DAYS = 30;
 export const VIDEO_PARTS = "snippet,contentDetails,status,topicDetails";
 export type Prefer = "official_audio" | "official_video" | "any";
 
@@ -25,21 +21,6 @@ export const songSummary = (song: Song) => ({
 export type Candidate = ReturnType<typeof songSummary> &
   ReturnType<typeof matchSong> & { current?: boolean };
 
-const matchId = (userId: string, videoId: string, prefer: Prefer) =>
-  digest({ userId, videoId, prefer });
-
-export async function savedMatches(
-  userId: string,
-  videoId: string,
-  prefer: Prefer,
-): Promise<Candidate[] | null> {
-  const row = await get("app_matches", matchId(userId, videoId, prefer));
-  return row && new Date(row.expires_at).getTime() > Date.now()
-    ? row.candidates
-    : null;
-}
-
-// Costs one search from the daily allowance.
 export async function searchMatches(
   userId: string,
   connectionId: string,
@@ -78,37 +59,32 @@ export async function searchMatches(
     })
     .sort((a, b) => b.score - a.score)
     .slice(0, 10);
-  const id = matchId(userId, source.videoId, prefer);
-  await ref("app_matches", id).set({
-    id,
-    user_id: userId,
-    connection_id: connectionId,
-    candidates,
-    created_at: new Date(),
-    expires_at: new Date(Date.now() + MATCH_DAYS * 86400000),
-  });
   return candidates;
 }
 
-// Saved results, or a new search while the allowance and the request allow one.
+// Reuse matches only within this request.
 export function matchFinder(
   userId: string,
   connectionId: string,
   prefer: Prefer,
 ) {
   const deadline = Date.now() + 40000;
+  const matches = new Map<string, Candidate[]>();
   const finder = {
     stopped: undefined as string | undefined,
     async find(video: Record<string, any>) {
-      const saved = await savedMatches(userId, String(video.id), prefer);
+      const key = String(video.id);
+      const saved = matches.get(key);
       if (saved) return saved;
       if (finder.stopped) return null;
       if (Date.now() > deadline) {
-        finder.stopped = "Run this again to search the rest.";
+        finder.stopped = "Use the remaining item IDs to continue the search.";
         return null;
       }
       try {
-        return await searchMatches(userId, connectionId, video, prefer);
+        const found = await searchMatches(userId, connectionId, video, prefer);
+        matches.set(key, found);
+        return found;
       } catch (error) {
         if (!(error instanceof AppError && error.code === "quota_exhausted"))
           throw error;

@@ -3,7 +3,7 @@
 import { z } from "zod";
 import type { Identity } from "../auth";
 import { youtube } from "../youtube";
-import { propose, directWrite, ownedPlaylist, snapshot } from "../operations";
+import { propose, ownedPlaylist, snapshot } from "../operations";
 import type { Step, Snapshot } from "../operations";
 
 export type Scope =
@@ -118,9 +118,6 @@ export function read<S extends z.ZodRawShape>(
 
 type Plan = {
   steps: Step[];
-  // Whether the change itself needs dashboard approval. Touching a playlist
-  // that is not private always does.
-  approval: boolean;
   playlistId?: string;
   check?: (current: Snapshot) => void;
 };
@@ -129,11 +126,11 @@ export const request = {
   requestId: z
     .uuid()
     .describe(
-      "A unique idempotency key. Reuse it only when retrying identical parameters.",
+      "A unique request ID for unfinished work. Check YouTube before retrying a write whose outcome is unknown.",
     ),
 };
 
-// A write that runs at once, or becomes a proposal the owner approves.
+// Prepare a write and the state needed to resume it.
 export function change<S extends z.ZodRawShape>(
   name: string,
   {
@@ -147,24 +144,20 @@ export function change<S extends z.ZodRawShape>(
     scope: "youtube:write",
     input: { ...request, ...input },
     run: async ({ userId }, args) => {
-      const { connectionId, requestId } = args as {
+      const { connectionId } = args as {
         connectionId: string;
-        requestId: string;
       };
-      let { steps, approval, playlistId, check } = plan(args as Args<S>);
+      const { steps, playlistId, check } = plan(args as Args<S>);
       const snapshots: Snapshot[] = [];
       if (playlistId) {
-        const playlist = await ownedPlaylist(userId, connectionId, playlistId);
-        approval ||= playlist.status.privacyStatus !== "private";
-        if (approval) {
+        await ownedPlaylist(userId, connectionId, playlistId);
+        if (steps.some((step) => step.path === "playlistItems")) {
           const current = await snapshot(userId, connectionId, playlistId);
           check?.(current);
           snapshots.push(current);
         }
       }
-      return approval
-        ? propose(userId, connectionId, name, args, steps, snapshots)
-        : directWrite(userId, connectionId, requestId, steps[0]);
+      return propose(userId, connectionId, name, args, steps, snapshots);
     },
   });
 }

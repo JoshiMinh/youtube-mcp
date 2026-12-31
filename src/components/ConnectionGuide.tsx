@@ -16,7 +16,7 @@ export function ConnectionGuide({ origin }: { origin: string }) {
       <div className="panel-body">
         <p className="muted">
           Add this endpoint using Streamable HTTP and OAuth. Hosted access is
-          invite only.
+          restricted to the owner.
         </p>
         <div className="connection-endpoint">
           <code>{endpoint}</code>
@@ -38,7 +38,10 @@ export function ConnectionGuide({ origin }: { origin: string }) {
               Paste the endpoint and choose OAuth. Use the discovered CIMD
               option if offered.
             </li>
-            <li>Sign in with your invited Google account and approve.</li>
+            <li>
+              Sign in with the owner’s Google account and authorize the
+              assistant.
+            </li>
           </ol>
           <a
             className="text-link"

@@ -5,6 +5,7 @@ import {
   remove,
   removeWhere,
   atomic,
+  get,
   getOwned,
   ref,
 } from "./store";
@@ -43,8 +44,12 @@ export async function flushRevocations() {
 // An operation shares its id with its job.
 export async function deleteOperation(id: string) {
   await removeWhere("app_job_steps", [["job_id", "==", id]]);
-  await remove("app_jobs", id);
-  await remove("app_operations", id);
+  await atomic(async (tx) => {
+    const op = await get("app_operations", id, tx);
+    if (op?.request_key) tx.delete(ref("app_direct_requests", op.request_key));
+    tx.delete(ref("app_jobs", id));
+    tx.delete(ref("app_operations", id));
+  });
 }
 export async function disconnect(userId: string, id: string) {
   await atomic(async (tx) => {

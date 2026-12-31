@@ -1,5 +1,5 @@
 import { AuthForm } from "@/components/AuthForm";
-import { auth } from "@/server/auth";
+import { sessionIdentity } from "@/server/auth";
 import { configured } from "@/server/config";
 import { toQuery, type SearchParams } from "@/server/security";
 import { headers } from "next/headers";
@@ -21,7 +21,7 @@ export default async function Consent({
     notFound();
   const query = new URLSearchParams(signed),
     params = { client_id: query.get("client_id"), scope: query.get("scope") };
-  const session = await auth().api.getSession({ headers: await headers() });
+  const session = await sessionIdentity(await headers()).catch(() => null);
   return (
     <div className="narrow">
       <section className="panel panel-body">
@@ -51,8 +51,7 @@ export default async function Consent({
         </dl>
         <p>
           Read tools can share your YouTube data with this assistant. Write
-          access allows requested single additions, likes, and subscriptions;
-          sensitive changes still need your approval.
+          access lets the assistant make YouTube changes you request.
         </p>
         <Suspense>
           <AuthForm enabled={Boolean(session)} consent />

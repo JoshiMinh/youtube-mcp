@@ -5,13 +5,6 @@ import { musicTools } from "../src/server/tools/music";
 import { youtube, playlistItems } from "../src/server/youtube";
 import { AppError } from "../src/server/errors";
 
-const saved = vi.hoisted(() => new Map<string, any>());
-vi.mock("../src/server/store", () => ({
-  get: async (_collection: string, id: string) => saved.get(id),
-  ref: (_collection: string, id: string) => ({
-    set: async (row: any) => void saved.set(id, row),
-  }),
-}));
 vi.mock("../src/server/youtube", () => ({
   youtube: vi.fn(),
   playlistItems: vi.fn(),
@@ -41,7 +34,7 @@ const videos = [
 ];
 
 describe("playlist conversion", () => {
-  it("skips what needs no search, stops at the allowance and reuses results", async () => {
+  it("stops at Google quota and keeps no search history between requests", async () => {
     vi.mocked(playlistItems).mockResolvedValue(
       ["done", "mv", "talk", "gone", "mv2"].map((videoId) => ({
         id: "item-" + videoId,
@@ -68,12 +61,13 @@ describe("playlist conversion", () => {
     const tool = musicTools.find(
       (x) => x.name === "youtube_find_music_versions",
     )!;
-    const run = () =>
+    const run = (itemIds?: string[]) =>
       tool.run(
         { userId: "u", scopes: ["youtube:read"] } as any,
         tool.input.parse({
           connectionId: "11111111-1111-4111-8111-111111111111",
           playlistId: "mix",
+          itemIds,
         }) as any,
       ) as Promise<any>;
 
@@ -93,7 +87,7 @@ describe("playlist conversion", () => {
     expect(first.operations).toEqual([]);
 
     allowance = 1;
-    const second = await run();
+    const second = await run(["item-mv2"]);
     expect(searches).toHaveLength(2);
     expect(second.counts).toMatchObject({ notSearched: 0, high: 1 });
     expect(second.operations).toEqual([

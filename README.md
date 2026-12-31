@@ -30,7 +30,7 @@
     </td>
     <td width="33%" align="center" valign="top">
       <h3>🗂️ Organize</h3>
-      Reorder, clean up, merge and sync playlists, with a backup before videos are moved or removed.
+      Reorder, clean up, merge and sync playlists.
     </td>
     <td width="33%" align="center" valign="top">
       <h3>🎵 Music</h3>
@@ -48,7 +48,7 @@
     </td>
     <td width="33%" align="center" valign="top">
       <h3>✅ Stay in control</h3>
-      You see bulk changes and deletions first, and nothing runs until you approve.
+      Your authorized assistant makes the changes you request and can resume interrupted bulk updates.
     </td>
   </tr>
 </table>
@@ -70,7 +70,7 @@ https://youtube-mcp-joshiminh.vercel.app/mcp
 </div>
 
 <p align="center">
-  The hosted app is invite only. You can also run your own.
+  The hosted app is private to its owner. You can also run your own.
 </p>
 
 <br>
@@ -78,7 +78,7 @@ https://youtube-mcp-joshiminh.vercel.app/mcp
 <h2 align="center" id="security">Security</h2>
 
 <p align="center">
-  Your Google tokens are encrypted and stay on the server. Bulk changes and deletions wait for your approval, and you can disconnect and delete your data at any time.
+  Your Google tokens are encrypted and stay on the server. The MCP keeps temporary progress for unfinished updates and clears it after completion. You can disconnect and delete your data at any time.
 </p>
 
 <p align="center">

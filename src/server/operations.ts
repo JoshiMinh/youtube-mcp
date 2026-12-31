@@ -1,8 +1,7 @@
-import { getOwned, create, atomic, get, update, ref } from "./store";
+import { getOwned, create, atomic, get, ref } from "./store";
 import { youtube, playlistItems, connection } from "./youtube";
 import { digest } from "./security";
 import { AppError } from "./errors";
-import { appUrl, limit } from "./config";
 import { send, remove, video } from "./steps";
 import {
   arrange,
@@ -23,14 +22,10 @@ export type Step = {
   requires?: number;
 };
 // How long a started job stays resumable.
-export const JOB_DAYS = 30;
+export const CHECKPOINT_MS = 48 * 60 * 60 * 1000;
 export const MAX_STEPS = 2000;
 export function estimate(writes: number) {
-  const units = writes * 50;
-  return {
-    estimatedMutationUnits: units,
-    estimatedDays: Math.ceil(units / limit("USER_GENERAL_LIMIT", 1000)),
-  };
+  return { estimatedMutationUnits: writes * 50 };
 }
 export type Snapshot = { playlistId: string; ids: string[] };
 export async function snapshot(
@@ -64,6 +59,29 @@ export async function ownedPlaylist(
     );
   return p;
 }
+const requestKey = (userId: string, requestId: string) =>
+  digest({ userId, requestId, proposal: true });
+
+export async function unfinishedOperation(
+  userId: string,
+  kind: string,
+  parameters: { requestId?: string },
+) {
+  if (!parameters.requestId) return null;
+  const prior = await get(
+    "app_direct_requests",
+    requestKey(userId, parameters.requestId),
+  );
+  if (prior?.checkpoint_version !== 1) return null;
+  if (prior.request_digest !== digest({ kind, parameters }))
+    throw new AppError(
+      "idempotency_conflict",
+      "Use a new requestId for different parameters.",
+      409,
+    );
+  return operation(userId, prior.operation_id);
+}
+
 export async function propose(
   userId: string,
   connectionId: string,
@@ -77,14 +95,11 @@ export async function propose(
   if (steps.length > MAX_STEPS)
     throw new AppError(
       "job_too_large",
-      "This pilot supports at most 2,000 mutations per job.",
+      "A single checkpoint can hold up to 2,000 mutations. Split the update into batches.",
     );
-  const cost = estimate(steps.length);
-  if (cost.estimatedDays > JOB_DAYS)
-    throw new AppError(
-      "plan_too_large",
-      `This needs about ${cost.estimatedDays} days of your allowance, and a job lasts ${JOB_DAYS}. Split it into smaller changes.`,
-    );
+  const requestId = (parameters as { requestId?: string } | null)?.requestId;
+  const key = requestId && requestKey(userId, requestId);
+  const request = key && digest({ kind, parameters });
   const data = {
     user_id: userId,
     connection_id: connectionId,
@@ -93,31 +108,29 @@ export async function propose(
     snapshot: snapshots,
     steps,
     ...(summary && { summary }),
-    digest: digest({ kind, parameters, steps, snapshots }),
-    status: "pending",
-    expires_at: new Date(Date.now() + 86400000),
+    ...(key && { request_key: key }),
+    checkpoint_version: 1,
+    status: "ready",
+    expires_at: new Date(Date.now() + CHECKPOINT_MS),
   };
   if (Buffer.byteLength(JSON.stringify(data)) > 800000)
     throw new AppError(
       "plan_too_large",
-      "Use smaller source playlists; this preview exceeds the pilot document limit.",
+      "Use smaller source playlists; this update exceeds the checkpoint size limit.",
     );
-  // Retrying a request returns the preview it already made.
-  const requestId = (parameters as { requestId?: string } | null)?.requestId;
-  const key = requestId && digest({ userId, requestId, proposal: true });
-  const request = key && digest({ kind, parameters });
   const op = await atomic(async (tx) => {
     await getOwned("app_connections", connectionId, userId, tx);
     if (key) {
       const prior = await get("app_direct_requests", key, tx);
-      if (prior && prior.request_digest !== request)
+      if (prior?.checkpoint_version === 1 && prior.request_digest !== request)
         throw new AppError(
           "idempotency_conflict",
           "Use a new requestId for different parameters.",
           409,
         );
       const made =
-        prior && (await get("app_operations", prior.operation_id, tx));
+        prior?.checkpoint_version === 1 &&
+        (await get("app_operations", prior.operation_id, tx));
       if (made) return made;
     }
     const made = await create("app_operations", data, undefined, tx);
@@ -128,52 +141,31 @@ export async function propose(
         connection_id: connectionId,
         request_digest: request,
         operation_id: made.id,
-        created_at: new Date(),
+        checkpoint_version: 1,
+        expires_at: data.expires_at,
       });
     return made;
   });
-  // A retried request may find its preview already approved or started.
-  const made: { id: string; status?: string; expires_at?: Date } = op;
   return {
-    status:
-      made.status && made.status !== "pending"
-        ? made.status
-        : "approval_required",
-    operationId: made.id,
-    reviewUrl: appUrl() + "/approvals/" + made.id,
-    expiresAt: made.expires_at ?? data.expires_at,
-    ...cost,
+    status: "ready" as const,
+    operationId: op.id,
+    expiresAt: data.expires_at,
+    ...estimate(steps.length),
     changes: steps.length,
   };
 }
 export async function operation(userId: string, id: string) {
   const op = await getOwned("app_operations", id, userId);
-  if (new Date(op.expires_at).getTime() <= Date.now())
+  if (
+    op.checkpoint_version !== 1 ||
+    new Date(op.expires_at).getTime() <= Date.now()
+  )
     throw new AppError(
       "operation_unavailable",
       "The operation does not exist or expired.",
       404,
     );
   return op;
-}
-export async function approve(userId: string, id: string) {
-  const op = await operation(userId, id);
-  await checkSnapshots(userId, op.connection_id, op.snapshot || []);
-  await atomic(async (tx) => {
-    const current = await getOwned("app_operations", id, userId, tx);
-    if (
-      current.status !== "pending" ||
-      new Date(current.expires_at).getTime() <= Date.now()
-    )
-      throw new AppError(
-        "approval_unavailable",
-        "This operation is no longer awaiting approval.",
-      );
-    tx.update(ref("app_operations", id), {
-      status: "approved",
-      approved_at: new Date(),
-    });
-  });
 }
 export async function checkSnapshots(
   userId: string,
@@ -188,65 +180,9 @@ export async function checkSnapshots(
     )
       throw new AppError(
         "source_changed",
-        "The playlist changed after preview. Create and approve a new plan.",
+        "The playlist changed. Read it again before requesting new changes.",
         409,
       );
-}
-export async function directWrite(
-  userId: string,
-  connectionId: string,
-  requestId: string,
-  step: Step,
-) {
-  const hash = digest({ connectionId, step }),
-    id = digest({ userId, requestId });
-  const old = await atomic(async (tx) => {
-    const prior = await get("app_direct_requests", id, tx);
-    if (prior) return prior;
-    tx.create(ref("app_direct_requests", id), {
-      id,
-      user_id: userId,
-      connection_id: connectionId,
-      request_digest: hash,
-      status: "dispatching",
-      created_at: new Date(),
-    });
-    return null;
-  });
-  if (old) {
-    if (old.request_digest !== hash)
-      throw new AppError(
-        "idempotency_conflict",
-        "Use a new requestId for different parameters.",
-        409,
-      );
-    if (old.status === "completed") return old.result;
-    throw new AppError(
-      "write_uncertain",
-      "This request may already have been sent. Inspect YouTube before making a new request.",
-      409,
-    );
-  }
-  try {
-    const result = await youtube(
-      userId,
-      connectionId,
-      step.path,
-      step.params,
-      step.method,
-      step.body,
-    );
-    await update("app_direct_requests", id, { status: "completed", result });
-    return result;
-  } catch (error) {
-    await update("app_direct_requests", id, {
-      status:
-        error instanceof AppError && error.code !== "write_uncertain"
-          ? "failed"
-          : "uncertain",
-    });
-    throw error;
-  }
 }
 export async function planPlaylist(
   userId: string,
@@ -347,7 +283,7 @@ export async function planPlaylist(
   return propose(
     userId,
     connectionId,
-    `playlist_${input.action}`,
+    "plan_playlist_changes",
     input,
     steps,
     snapshots,

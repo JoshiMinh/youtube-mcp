@@ -4,30 +4,26 @@ import { jwt } from "better-auth/plugins";
 import { oauthProvider } from "@better-auth/oauth-provider";
 import { oauthProviderResourceClient } from "@better-auth/oauth-provider/resource-client";
 import { cimd } from "@better-auth/cimd";
-import { store, list } from "./store";
+import { store } from "./store";
 import { firestoreAdapter } from "better-auth-firestore";
 import { appUrl, requireEnv, scopes } from "./config";
 import { safeMetadataFetch } from "./metadata-fetch";
 import { AppError } from "./errors";
 
-export async function invited(email: string) {
-  if (
-    (process.env.PILOT_EMAILS || "")
-      .split(",")
-      .some((x) => x.trim().toLowerCase() === email.toLowerCase())
-  )
-    return true;
-  const matches = await list(
-    "app_invitations",
-    [["email", "==", email.toLowerCase()]],
-    10,
-  );
-  return matches.some(
-    (row) => !row.revoked_at && new Date(row.expires_at).getTime() > Date.now(),
-  );
+export function isOwner(email: string) {
+  const owner = (process.env.OWNER_EMAIL || process.env.OPERATOR_EMAIL)
+    ?.trim()
+    .toLowerCase();
+  return Boolean(owner && owner === email.toLowerCase());
 }
 function createAuth() {
-  const oauthScopes = ["openid", "profile", "email", "offline_access", ...scopes];
+  const oauthScopes = [
+    "openid",
+    "profile",
+    "email",
+    "offline_access",
+    ...scopes,
+  ];
   return betterAuth({
     appName: "YouTube MCP",
     baseURL: appUrl(),
@@ -49,10 +45,9 @@ function createAuth() {
       user: {
         create: {
           before: async (user) => {
-            if (!user.emailVerified || !(await invited(user.email)))
+            if (!user.emailVerified || !isOwner(user.email))
               throw new APIError("FORBIDDEN", {
-                message:
-                  "This pilot is invitation only. Contact the operator for access.",
+                message: "Sign in with the owner's Google account.",
               });
             return { data: user };
           },
@@ -97,10 +92,10 @@ export function auth() {
 export type Identity = { userId: string; scopes: string[]; clientId?: string };
 export async function sessionIdentity(headers: Headers): Promise<Identity> {
   const s = await auth().api.getSession({ headers });
-  if (!s || !s.user.emailVerified || !(await invited(s.user.email)))
+  if (!s || !s.user.emailVerified || !isOwner(s.user.email))
     throw new AppError(
       "unauthorized",
-      "Sign in with an invited Google account.",
+      "Sign in with the owner's Google account.",
       401,
     );
   return { userId: s.user.id, scopes: [...scopes] };
@@ -169,10 +164,10 @@ export async function mcpIdentity(request: Request): Promise<Identity> {
     model: "user",
     where: [{ field: "id", value: payload.sub }],
   });
-  if (!user?.emailVerified || !(await invited(user.email)))
+  if (!user?.emailVerified || !isOwner(user.email))
     throw new AppError(
       "forbidden",
-      "Pilot access is no longer available.",
+      "This connector is restricted to the owner.",
       403,
     );
   const granted = new Set(currentConsents.flatMap((r) => r.scopes as string[]));

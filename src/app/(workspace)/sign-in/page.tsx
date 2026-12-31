@@ -14,7 +14,7 @@ export default function SignIn() {
         </p>
         <AuthForm enabled={configured()} />
         <p className="small muted">
-          Access is limited to invited pilot users. We never ask for your Google
+          Sign in with the owner’s Google account. We never ask for your Google
           password.
         </p>
       </section>

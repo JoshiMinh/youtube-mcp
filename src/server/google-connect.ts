@@ -3,7 +3,6 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { atomic, create, get, getOwned, ref } from "./store";
 import { googleClient } from "./youtube";
 import { digest, seal, unseal } from "./security";
-import { reserve } from "./quota";
 
 const scope = (name: string) => `https://www.googleapis.com/auth/${name}`;
 
@@ -60,7 +59,6 @@ export async function connectChannel(
     codeVerifier: unseal(verifier),
   });
   if (!tokens.access_token) throw new Error("Missing token");
-  await reserve(userId, "general", 1, "channels.GET");
   const response = await fetch(
     "https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true",
     {

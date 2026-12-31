@@ -53,18 +53,20 @@ export default function Docs() {
             <h3>Setting up this instance</h3>
             <p>
               The operator configures Cloud Firestore, Google OAuth, encryption
-              keys, a privacy contact, and the pilot email list as server-only
-              environment variables. The repository’s <code>.env.example</code>{" "}
-              and README contain the exact commands. An unconfigured instance
-              shows setup guidance and disables account access.
+              keys, a privacy contact, and the owner’s Google email as
+              server-only environment variables. The repository’s{" "}
+              <code>.env.example</code> and README contain the exact commands.
+              An unconfigured instance shows setup guidance and disables account
+              access.
             </p>
           </section>
           <section id="connectors">
-            <h2>One endpoint, individual accounts</h2>
+            <h2>One endpoint for the owner</h2>
             <p>
-              The transport is Streamable HTTP at <code>/mcp</code>. Each user
-              completes app OAuth; the endpoint URL contains no token or user
-              identifier. Google tokens never go to the assistant.
+              The transport is Streamable HTTP at <code>/mcp</code>. The owner
+              authorizes their assistant with OAuth; the endpoint URL contains
+              no token or user identifier. Google tokens never go to the
+              assistant.
             </p>
             <p>
               ChatGPT and Claude custom connections do not require an official
@@ -88,7 +90,7 @@ export default function Docs() {
                 ],
                 [
                   "unauthorized",
-                  "Sign in again with the invited account, then reconnect the assistant.",
+                  "Sign in again with the owner’s account, then reconnect the assistant.",
                 ],
                 [
                   "insufficient_scope",
@@ -121,15 +123,9 @@ export default function Docs() {
               have never granted.
             </p>
             <p>
-              Individual requested additions to private playlists, likes, and
-              subscriptions may run directly. Deletions, bulk operations, public
-              comments, public playlist changes, and visibility changes require
-              approval in the account dashboard.
-            </p>
-            <p>
-              Review the exact proposed parameters and account. Approval expires
-              and cannot be reused for different changes. The assistant cannot
-              approve on your behalf through an MCP tool.
+              Once authorized, your assistant runs the YouTube changes you
+              request directly. Use a read tool or ask your assistant to show
+              the planned changes first if you want to review them.
             </p>
             <p>
               Use the Channels section of your account to revoke all assistant
@@ -151,11 +147,9 @@ export default function Docs() {
               keeps its position, and merging preserves every source.
             </p>
             <p>
-              The assistant first creates a preview. You review it in the
-              dashboard, approve it, and start the job. Each request runs a
-              bounded chunk. At a quota or execution limit, progress is saved.
-              Resume explicitly through the dashboard or assistant. A started
-              job stays resumable for 30 days.
+              Writes start when the assistant calls a write tool. For an
+              unfinished job, the tool returns an ID your assistant can use to
+              resume within 48 hours. Completed checkpoints are deleted.
             </p>
             <p>
               YouTube writes are not transactional. Cancellation stops future
@@ -165,18 +159,9 @@ export default function Docs() {
               safe. If YouTube rejects a step, you can skip it and finish the
               rest. A finished job is checked against YouTube.
             </p>
-            <h3>Backups and rollback</h3>
-            <p>
-              A playlist that will lose or move videos is backed up when its job
-              starts, and you can ask for a backup at any time. Backups last 30
-              days. Restoring one is a new approved job: unavailable videos
-              cannot return, and videos added again get new item IDs and dates.
-            </p>
             <p>
               Positions can only be set on playlists sorted manually in YouTube.
-              A changed playlist or expired approval requires a fresh preview.
-              One job holds at most 2,000 changes and must fit within 30 days of
-              your daily allowance.
+              Split jobs over 2,000 mutations into separate batches.
             </p>
           </section>
           <section id="music">
@@ -189,14 +174,13 @@ export default function Docs() {
             <p>
               To convert a playlist between audio and video, it searches for an
               official upload of each song and rates each match high, medium or
-              low. You choose the replacements, review them in the dashboard,
-              and can write them to a new playlist so the original stays as it
-              is. Each new song uses one search from your daily allowance, and
-              results are saved for 30 days.
+              low. Ask your assistant to apply the replacements you choose. It
+              can write them to a new playlist to preserve the original.
             </p>
             <p>
               Matches are estimates: YouTube’s API has no recording ID or
-              official-artist field. Nothing is replaced until you approve it.
+              official-artist field. The version search only returns
+              suggestions.
             </p>
           </section>
           <section id="self-host">
@@ -225,8 +209,8 @@ export default function Docs() {
                 Provision Cloud Firestore. Set{" "}
                 <code>DEPLOYMENT_MODE=self-hosted</code>, <code>APP_URL</code>,{" "}
                 <code>FIREBASE_PROJECT_ID</code> and a server-only runtime
-                credential, Google credentials, pilot emails, operator email,
-                and generated secrets in Vercel environment variables.
+                credential, Google credentials, owner email, operator email, and
+                generated secrets in Vercel environment variables.
               </li>
               <li>
                 Deploy the deny-all Firestore client rules and configure the
@@ -267,9 +251,8 @@ export default function Docs() {
                 testing.
               </li>
               <li>
-                Search and general API units have separate limits. The dashboard
-                reports service estimates; Google Cloud Console is authoritative
-                for project totals.
+                Google Cloud Console reports YouTube project quotas. The MCP
+                does not impose its own usage caps.
               </li>
               <li>
                 No video/audio downloads, scraping, playback, LLM integration,

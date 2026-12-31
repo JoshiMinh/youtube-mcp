@@ -2,7 +2,6 @@
 import { z } from "zod";
 import { AppError } from "../errors";
 import { listOwned, getOwned } from "../store";
-import { usage } from "../quota";
 import { youtube } from "../youtube";
 import {
   id,
@@ -213,12 +212,5 @@ export const readTools = [
       );
       return { id, permissions, scopes, status };
     },
-  }),
-  tool("get_usage", {
-    title: "API usage",
-    description:
-      "Use this to see this service’s estimated daily quota usage. The reset uses Pacific Time.",
-    input: {},
-    run: ({ userId }) => usage(userId),
   }),
 ];

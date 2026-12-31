@@ -8,7 +8,6 @@ type Step = { at: number } & (
   | { kind: "agent"; text: string }
   | { kind: "tool"; name: string; result: string }
   | { kind: "videos"; items: { title: string; length: string }[] }
-  | { kind: "approval"; text: string; approvedAt: number }
   | { kind: "chart"; values: number[] }
 );
 
@@ -25,7 +24,7 @@ type Demo = {
 const demos: Demo[] = [
   {
     title: "Merge two playlists and drop duplicates",
-    summary: "Previewed first, then approved by you",
+    summary: "Creates a new private playlist",
     agent: "Claude",
     logo: "claude",
     duration: 15,
@@ -51,18 +50,6 @@ const demos: Demo[] = [
         at: 5.2,
         kind: "tool",
         name: "youtube_plan_playlist_changes",
-        result: "Preview ready for review",
-      },
-      {
-        at: 7,
-        kind: "approval",
-        text: "New private playlist “Learning” with 18 videos",
-        approvedAt: 9.5,
-      },
-      {
-        at: 10.5,
-        kind: "tool",
-        name: "youtube_start_operation",
         result: "18 of 18 added",
       },
       {
@@ -334,24 +321,6 @@ function Message({
           ))}
         </ul>
       );
-    case "approval": {
-      const approved = time >= step.approvedAt;
-      return (
-        <div className={`msg msg-approval ${approved ? "approved" : ""}`}>
-          <Icon name="shield" size={22} />
-          <div>
-            <strong>
-              {approved ? "You approved this" : "Waiting for your approval"}
-            </strong>
-            <span>{step.text}</span>
-          </div>
-          {/* A picture of the dashboard button, not a control. */}
-          <span className="fake-button" aria-hidden="true">
-            {approved ? "Approved" : "Approve"}
-          </span>
-        </div>
-      );
-    }
     case "chart":
       return (
         <div

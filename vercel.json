@@ -2,8 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "functions": {
-    "src/app/mcp/route.ts": { "maxDuration": 60 },
-    "src/app/api/jobs/[id]/route.ts": { "maxDuration": 60 }
+    "src/app/mcp/route.ts": { "maxDuration": 60 }
   },
   "crons": [{ "path": "/api/maintenance", "schedule": "0 3 * * *" }]
 }

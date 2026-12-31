@@ -141,7 +141,7 @@ export const musicTools = [
   tool("find_music_versions", {
     title: "Find song versions",
     description:
-      "Use this to find official audio or video uploads of songs, with a confidence level. Give videoIds (up to five), or playlistId to plan converting a playlist: items already in the wanted format are skipped, and operations holds the high-confidence replacements for youtube_edit_playlist. Each new song uses one search from the daily allowance; results are saved for 30 days, so run it again later for the rest. Nothing is changed.",
+      "Use this to find official audio or video uploads of songs, with a confidence level. Give videoIds (up to five), or playlistId to plan converting a playlist: items already in the wanted format are skipped, and operations holds the high-confidence replacements for youtube_edit_playlist. Use smaller item ID batches for long playlists. Google API quotas apply. Nothing is changed.",
     input: {
       ...connected,
       videoIds: z.array(id).min(1).max(5).optional(),
