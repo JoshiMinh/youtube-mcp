@@ -55,3 +55,18 @@ describe("superseded tools", () => {
     ]);
   });
 });
+
+describe("server metadata", () => {
+  it("advertises the YouTube logo during initialization", async () => {
+    const result = await rpc("initialize", {
+      protocolVersion: "2025-03-26",
+      capabilities: {},
+      clientInfo: { name: "test", version: "1.0.0" },
+    });
+    expect(result.serverInfo).toMatchObject({
+      title: "YouTube",
+      websiteUrl: "http://localhost:3000",
+      icons: [{ src: "http://localhost:3000/icon.svg", mimeType: "image/svg+xml" }],
+    });
+  });
+});

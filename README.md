@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/youtube.svg" width="120" alt="YouTube logo">
+  <img src="icon.svg" width="120" alt="YouTube logo">
 </p>
 
 <h1 align="center">YouTube MCP</h1>
@@ -89,8 +89,8 @@ https://youtube-mcp-joshiminh.vercel.app/mcp
 <br>
 
 <p align="center">
-  <a href="docs/SELF-HOSTING.md">Self-hosting</a> ·
-  <a href="docs/TOOLS.md">Playlists and music</a> ·
+  <a href="AGENTS.md#self-hosting">Self-hosting</a> ·
+  <a href="AGENTS.md#playlist-and-music-tools">Playlists and music</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
   <a href="#security">Security</a> ·
   <a href="https://youtube-mcp-joshiminh.vercel.app/privacy">Privacy</a>
